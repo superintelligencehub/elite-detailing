@@ -49,7 +49,7 @@ function itSum(a) { return (a || []).reduce(function (s, x) { return s + Math.ro
 
 /* ---------- данные ---------- */
 function ensure(d) {
-  d.cl = d.cl || []; d.pr = d.pr || copy(PR0); d.sh = d.sh || []; d.ab = d.ab || []; d.ts = d.ts || []; d.pv = d.pv || {}; d.set = d.set || { sum: 0 };
+  d.cl = d.cl || []; d.pr = d.pr || copy(PR0); d.sh = d.sh || []; d.ab = d.ab || []; d.ts = d.ts || []; d.pv = d.pv || {}; d.set = d.set || { sum: 0 }; if (!d.set.wh) { d.set.wh = copy(A.WH0); A.liveDemo(d.jobs, Date.now()); }
   if (!d.ex) { d.ex = 1; if (d.jobs.some(function (j) { return j.demo; })) demo(d); }
   return d;
 }
@@ -301,7 +301,7 @@ function shCard() {
 function tick() { var e = document.querySelectorAll("[data-shc]"), s = e.length && openSh(S.me); if (s) e.forEach(function (x) { x.textContent = T("shDone", hhmm(net(s, Date.now()))); }); }
 /* таймеры машин: предложить остановить или продолжить вместе со сменой */
 function askJobs(run, why) {
-  var l = A.active().filter(function (j) { var p = A.openPause(j); return j.who.indexOf(S.me) >= 0 && (run ? p && p.by === S.me && (p.why === "lunch" || p.why === "shift") : !p); }); if (!l.length) return;
+  var l = A.active().filter(function (j) { var p = A.openPause(j); return j.who.indexOf(S.me) >= 0 && (run ? p && p.by === S.me && (p.why === "lunch" || p.why === "shift") : !p && !A.idle(j, Date.now())); }); if (!l.length) return;
   A.F({ jobs: l.map(function (j) { return j.id; }), run: run, why: why });
   A.show(T(run ? "shRunT" : "shStopT"), '<div class="rows" style="margin-bottom:16px">' + l.map(function (j) { return '<div class="row"><span class="c-main"><b>' + esc(A.name(j)) + '</b><span class="c-sub">' + esc(A.names(j.who)) + "</span></span></div>"; }).join("") + '</div><div class="row2">' + btn("close", T("no")) + btn("sh-jobs", T(run ? "shRunY" : "shStopY"), "pri") + "</div>", { t: "x" });
 }

@@ -15,6 +15,29 @@ sndOff|Izslēgta|Выключены|Off
 sndTest|Izmēģināt signālu|Проверить сигнал|Try the alarm
 dmGo|Parādīt piemēru ar 1 minūti|Показать пример с 1 минутой|Show an example with 1 minute left
 dmIn|Piemērs pievienots. Pēc minūtes laiks beigsies un atskanēs signāls.|Пример добавлен. Через минуту время выйдет и зазвонит сигнал.|Example added. In a minute its time runs out and the alarm rings.
+offL|Turpināsies|Продолжится|Resumes
+offP|Ārpus darba laika|Вне рабочего времени|Outside working hours
+otGo|Strādāt tagad|Работать сейчас|Work now
+otEnd|Beigt šodien|Закончить сегодня|Stop for today
+otP|Ārpus darba laika kopš {0}|Вне графика с {0}|Outside hours since {0}
+otT|Darbs ārpus darba laika|Работа вне графика|Work outside working hours
+k_ot|Taimeris iet arī ārpus darba laika. Nodot līdz: {0}|Таймер идёт и вне графика. Сдать до: {0}|The timer also runs outside working hours. Due: {0}
+k_off|Taimeris stāv, turpināsies: {0}|Таймер стоит, продолжится: {0}|The timer is stopped and resumes: {0}
+n_ot|Strādā ārpus darba laika: {0}|Работает вне графика: {0}|Working outside hours: {0}
+whT|Darba stundas|Рабочие часы|Working hours of the shop
+whBtn|Mainīt darba stundas|Изменить рабочие часы|Change working hours
+whLun|pusdienas {0}–{1}|обед {0}–{1}|lunch {0}–{1}
+whOff|Taimeris iet visu diennakti|Таймер идёт круглосуточно|The timer runs around the clock
+whHow|Auto taimeris iet|Таймер машины идёт|The car timer runs
+whOn1|Darba stundās|В рабочие часы|In working hours
+whOn0|Visu diennakti|Круглосуточно|Around the clock
+whDays|Darba dienas|Рабочие дни|Working days
+whA|Darba sākums|Начало|Start
+whB|Darba beigas|Конец|End
+whL|Pusdienas no|Обед с|Lunch from
+whM|Pusdienas līdz|Обед до|Lunch until
+whHint|Ārpus šīm stundām un svētku dienās taimeris stāv, un termiņš pāriet uz nākamo darba dienu. Nodotajiem auto nekas nemainās.|Вне этих часов и в праздники таймер стоит, а срок переходит на следующий рабочий день. У сданных машин ничего не меняется.|Outside these hours and on public holidays the timer stops and the deadline moves to the next working day. Finished cars are not affected.
+e_wh|Pārbaudiet dienas un laiku: pusdienām jābūt darba laikā.|Проверьте дни и время: обед должен быть внутри рабочего дня.|Check the days and times: lunch must be within working hours.
 clients|Klienti|Клиенты|Clients
 prices|Cenas|Цены|Prices
 hours|Darba laiks|Рабочее время|Working hours

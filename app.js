@@ -141,10 +141,47 @@ function openPause(j) { var p = j.pauses[j.pauses.length - 1]; return p && !p.to
 function extMin(j) { return j.ext.reduce(function (a, e) { return a + (e.st === "ok" ? e.min : 0); }, 0); }
 function pend(j) { return j.ext.filter(function (e) { return e.st === "wait"; })[0] || null; }
 function total(j) { return (j.plan + extMin(j)) * MIN; }
-function worked(j, t) { t = j.endAt || t; return Math.max(0, t - j.startAt - pausedMs(j, t)); }
+/* рабочий график фирмы: минуты от полуночи, дни недели 0–6. У сданных машин хранится свой снимок графика (j.wh) */
+var WH0 = { on: 1, a: 540, b: 1080, l: 780, m: 840, days: [1, 2, 3, 4, 5] };
+function whNow() { var w = S.D && S.D.set && S.D.set.wh || WH0; return w.on ? w : null; }
+function wh(j) { return j.st === "active" ? whNow() : j.wh || null; }
+function wins(w, t) {
+  var d = new Date(t), at = function (m) { return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, m).getTime(); };
+  if (w.days.indexOf(d.getDay()) < 0 || OF.holiday(sod(t))) return [];
+  return w.m > w.l && w.l > w.a && w.m < w.b ? [[at(w.a), at(w.l)], [at(w.m), at(w.b)]] : [[at(w.a), at(w.b)]];
+}
+function dayAfter(t) { var d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 1); return d.getTime(); }
+/* t, если сейчас рабочее время, иначе начало следующего рабочего отрезка */
+function nextWork(w, t) { for (var d = sod(t), i = 0; i < 60; i++, d = dayAfter(d)) { var l = wins(w, d); for (var k = 0; k < l.length; k++) if (l[k][1] > t) return Math.max(t, l[k][0]); } return t; }
+/* отрезки, когда над машиной работали: график + работа вне графика (j.xt) − паузы */
+function segs(j, t) {
+  t = j.endAt || t; var w = wh(j), a = [], o = [];
+  if (!w) a.push([j.startAt, t]); else {
+    for (var d = sod(j.startAt), i = 0; d < t && i < 500; i++, d = dayAfter(d)) wins(w, d).forEach(function (x) { a.push(x); });
+    (j.xt || []).forEach(function (x) { a.push([x.from, x.to || nextWork(w, x.from)]); });
+  }
+  a.map(function (x) { return [Math.max(x[0], j.startAt), Math.min(x[1], t)]; }).filter(function (x) { return x[1] > x[0]; }).sort(function (x, y) { return x[0] - y[0]; }).forEach(function (x) { var p = o[o.length - 1]; if (p && x[0] <= p[1]) p[1] = Math.max(p[1], x[1]); else o.push(x); });
+  j.pauses.forEach(function (p) { var f = p.from, e = p.to || t, n = []; o.forEach(function (x) { if (e <= x[0] || f >= x[1]) return n.push(x); if (f > x[0]) n.push([x[0], f]); if (e < x[1]) n.push([e, x[1]]); }); o = n; });
+  return o;
+}
+function worked(j, t) { return segs(j, t).reduce(function (a, x) { return a + x[1] - x[0]; }, 0); }
+function offNow(t) { var w = whNow(); return !!w && nextWork(w, t) > t; }
+function xtra(j) { var x = j.xt && j.xt[j.xt.length - 1]; return x && !x.to ? x : null; }
+function idle(j, t) { return j.st === "active" && !openPause(j) && !xtra(j) && offNow(t); }
+/* начало работы, чтобы к моменту t набралось min рабочих минут (для примеров) */
+function backWork(t, min) { var w = whNow(), L = min * MIN; if (!w) return t - L; for (var d = sod(t), i = 0; i < 60; i++) { var l = wins(w, d); for (var k = l.length - 1; k >= 0; k--) { var e = Math.min(t, l[k][1]), n = e - l[k][0]; if (n <= 0) continue; if (n >= L) return e - L; L -= n; } var y = new Date(d); y.setDate(y.getDate() - 1); d = y.getTime(); } return t - L; }
 function left(j, t) { return total(j) - worked(j, t); }
-function due(j, t) { return t + left(j, t); }
-function kind(j, t) { if (openPause(j)) return "pause"; var l = left(j, t); return l < 0 ? "bad" : l <= 30 * MIN ? "warn" : "ok"; }
+/* срок по графику. Если машину делают вне графика, считаем, что сегодня закончат не позже 22:00 */
+function due(j, t) {
+  var L = left(j, t), w = wh(j), lo, hi, c = t; 
+  if (L < 0) { for (lo = j.startAt, hi = t; hi - lo > 500;) { var q = (lo + hi) / 2; if (worked(j, q) >= total(j)) hi = q; else lo = q; } return hi; }
+  if (!w) return t + L;
+  if (xtra(j) && nextWork(w, t) > t) { var e = Math.min(nextWork(w, t), Math.max(sod(t) + 22 * H, t + 2 * H)); if (L <= e - t) return t + L; L -= e - t; c = e; }
+  for (var d = sod(c), i = 0; i < 500; i++, d = dayAfter(d)) for (var k = 0, l = wins(w, d); k < l.length; k++) { var f = Math.max(c, l[k][0]), n = l[k][1] - f; if (n <= 0) continue; if (L <= n) return f + L; L -= n; }
+  return t + L;
+}
+function seal(j) { var w = whNow(), x = xtra(j); if (x) x.to = j.endAt; j.wh = w ? JSON.parse(JSON.stringify(w)) : null; }
+function kind(j, t) { if (openPause(j)) return "pause"; var l = left(j, t); return l < 0 ? "bad" : idle(j, t) ? "off" : l <= 30 * MIN ? "warn" : "ok"; }
 function result(j) { var d = worked(j) - total(j); return { d: d, k: d < -TOL * MIN ? "early" : d > TOL * MIN ? "late" : "ok" }; }
 function resText(r) { return r.k === "early" ? T("early", dur(r.d)) : r.k === "late" ? T("late", dur(r.d)) : T("ontime"); }
 function resPill(j) { if (j.st === "cancel") return '<span class="pill">' + T("cancelled") + "</span>"; var r = result(j); return '<span class="pill ' + ({ early: "ok", late: "bad", ok: "" })[r.k] + '">' + resText(r) + "</span>"; }
@@ -169,20 +206,23 @@ function mk(o) {
   return j;
 }
 function workday(t, k) { var d = new Date(sod(t)); while (k > 0) { d.setDate(d.getDate() - 1); if (d.getDay() % 6) k--; } return d.getTime(); }
+/* вечером и в выходные примеры «работают вне графика», чтобы было что смотреть */
+function liveDemo(l, n) { if (offNow(n)) l.forEach(function (j) { if (j.demo && j.st === "active" && !openPause(j) && !xtra(j) && j.plate !== "JS-7710") j.xt = [{ from: n, to: 0, by: j.who[0] }]; }); }
 function seed() {
   var n = Date.now(), m = function (x) { return n - x * MIN; }, jobs = [];
-  var B0 = "u0", A = mk({ plate: "LR-4417", vin: "YV1TEST0000004417", model: "Volvo XC60", sv: ["wash", "polish"], who: ["u1"], plan: 480, startAt: m(382), pauses: [{ from: m(200), to: m(160), why: "lunch", by: "u1" }], in: ["art:#8FA3B5"], demo: 1 });
-  A.steps[0].by = "u1"; A.steps[0].at = m(330);
-  var B = mk({ plate: "KN-902", model: "BMW X5", sv: ["interior"], who: ["u5"], plan: 360, startAt: m(341), in: ["art:#3F5F9E"], demo: 1,
+  var B0 = "u0", bw = function (x) { return backWork(n, x); }, mid = function (j, x) { return j.startAt + (n - j.startAt) * x; };
+  var A = mk({ plate: "LR-4417", vin: "YV1TEST0000004417", model: "Volvo XC60", sv: ["wash", "polish"], who: ["u1"], plan: 480, startAt: bw(342), in: ["art:#8FA3B5"], demo: 1 });
+  A.steps[0].by = "u1"; A.steps[0].at = mid(A, .15);
+  var B = mk({ plate: "KN-902", model: "BMW X5", sv: ["interior"], who: ["u5"], plan: 360, startAt: bw(341), in: ["art:#3F5F9E"], demo: 1,
     ext: [{ id: uid(), min: 60, why: "dirt", note: "#seedNote", by: "u5", at: m(12), ph: ["art:#3F5F9E"], st: "wait" }] });
-  var C = mk({ plate: "", vin: "JTMTEST0000001120", model: "Toyota RAV4", sv: PRESETS[0].s.slice(), who: ["u6"], plan: 720, startAt: m(155), pauses: [{ from: m(25), to: 0, why: "part", by: "u6" }], in: ["art:#A8453F"], demo: 1 });
-  C.steps[0].by = "u6"; C.steps[0].at = m(100);
-  var E = mk({ plate: "HT-208", model: "Škoda Octavia", sv: ["wash", "engine"], who: ["u2"], plan: 120, startAt: m(134), in: ["art:#C9CED3"], demo: 1 });
-  var F1 = mk({ plate: "JS-7710", model: "VW Golf", sv: ["repair"], who: ["u3"], plan: 300, startAt: m(95), in: ["art:1"], demo: 1 });
-  var G = mk({ plate: "MU-36", model: "Audi A4", sv: ["polish", "ceramic"], who: ["u7", "u4"], plan: 600, startAt: m(210), pauses: [{ from: m(80), to: m(45), why: "lunch", by: "u7" }], in: ["art:1"], demo: 1 });
+  var C = mk({ plate: "", vin: "JTMTEST0000001120", model: "Toyota RAV4", sv: PRESETS[0].s.slice(), who: ["u6"], plan: 720, startAt: backWork(m(25), 130), pauses: [{ from: m(25), to: 0, why: "part", by: "u6" }], in: ["art:#A8453F"], demo: 1 });
+  C.steps[0].by = "u6"; C.steps[0].at = mid(C, .4);
+  var E = mk({ plate: "HT-208", model: "Škoda Octavia", sv: ["wash", "engine"], who: ["u2"], plan: 120, startAt: bw(134), in: ["art:#C9CED3"], demo: 1 });
+  var F1 = mk({ plate: "JS-7710", model: "VW Golf", sv: ["repair"], who: ["u3"], plan: 300, startAt: bw(95), in: ["art:1"], demo: 1 });
+  var G = mk({ plate: "MU-36", model: "Audi A4", sv: ["polish", "ceramic"], who: ["u7", "u4"], plan: 600, startAt: bw(175), in: ["art:1"], demo: 1 });
   var K = mk({ plate: "EV-2310", model: "Peugeot 308", sv: ["wash"], who: ["u4"], plan: 120, startAt: m(330), endAt: m(225), endBy: "u4", st: "done", in: ["art:1"], out: ["art:1"], demo: 1 });
   K.steps.forEach(function (s) { s.by = "u4"; s.at = K.endAt; });
-  jobs.push(A, B, C, E, F1, G, K);
+  jobs.push(A, B, C, E, F1, G, K); liveDemo(jobs, n);
   [["GG-1903", "Audi Q5", ["polish"], "u3", 480, [1, 17], 505, "#2F6B57", [30, "scratch"]],
    ["LP-77", "Kia Sportage", ["wash", "interior"], "u5", 360, [1, 14.5], 318, "#B88A3A"],
    ["NB-3301", "Ford Focus", ["wash"], "u4", 120, [2, 11], 118, "#54616D"],
@@ -197,7 +237,7 @@ function seed() {
       ext: x[8] ? [{ id: uid(), min: x[8][0], why: x[8][1], note: "", by: x[3], at: end - 90 * MIN, ph: [], st: "ok", dBy: B0, dAt: end - 80 * MIN }] : [] });
     j.steps.forEach(function (s) { s.by = x[3]; s.at = end; }); jobs.push(j);
   });
-  return { v: 2, ex2: 1, users: JSON.parse(JSON.stringify(USERS0)), jobs: jobs, inv: INV.samples(jobs), notes: [{ id: uid(), to: [B0], k: "n_ask", a: { ext: 60, who: "u5", why: "dirt" }, job: B.id, at: m(12), read: [] }] };
+  return { v: 2, ex2: 1, set: { sum: 0, wh: JSON.parse(JSON.stringify(WH0)) }, users: JSON.parse(JSON.stringify(USERS0)), jobs: jobs, inv: INV.samples(jobs), notes: [{ id: uid(), to: [B0], k: "n_ask", a: { ext: 60, who: "u5", why: "dirt" }, job: B.id, at: m(12), read: [] }] };
 }
 function save() { if (!ls(KEY, JSON.stringify(S.D))) toast(T("full")); }
 /* на телефонах, где приложение уже открывали: новый список команды, свои правки не трогаем */
@@ -229,7 +269,7 @@ function noteText(n) {
   if (n.k === "n_over") b = T("n_overB", when(a.due), names(a.who)); else if (n.k === "n_30") { b = T("n_30B"); d = dur(a.left); }
   else if (n.k === "n_ok") b = a.due ? T("n_okB", when(a.due)) : T("n_okP"); else if (n.k === "n_new") b = names(a.whos) + ", " + dur(a.plan * MIN);
   else if (n.k === "n_ask") b = un(a.who) + ": " + T(a.why); else if (n.k === "n_add" || n.k === "n_canc") b = T(a.why); else if (n.k === "n_no") b = a.note || T("n_noB");
-  else if (n.k === "n_done") b = resText(a.res); else if (n.k === "n_back") b = T("n_backB"); else if (n.k === "n_edit") b = un(a.who);
+  else if (n.k === "n_done") b = resText(a.res); else if (n.k === "n_back") b = T("n_backB"); else if (n.k === "n_edit" || n.k === "n_ot") b = un(a.who);
   return { t: T(n.k, nm, d), b: b };
 }
 function system(t, b, id) {
@@ -238,7 +278,9 @@ function system(t, b, id) {
 }
 function watch() {
   if (!S.D) return;
-  var t = Date.now(), ch = false, al = [];
+  var t = Date.now(), ch = false, al = [], w = whNow(), of = offNow(t);
+  if (watch.of !== undefined && watch.of !== of) ch = true; watch.of = of;
+  S.D.jobs.forEach(function (j) { var x = j.st === "active" && xtra(j); if (x && !of) { x.to = w ? Math.min(t, nextWork(w, x.from)) : t; ch = true; } });
   S.D.jobs.forEach(function (j) {
     if (j.st !== "active" || openPause(j)) return;
     var l = left(j, t), T = total(j);
@@ -252,8 +294,8 @@ function watch() {
 function demoJob() {
   var n = Date.now(), m = function (x) { return n - x * MIN; }, D = S.D, w = boss() ? (user("u2") && !user("u2").off ? "u2" : masters()[0]) : S.me; if (!w) return;
   D.jobs = D.jobs.filter(function (j) { return !j.show || (D.inv || []).some(function (v) { return v.job === j.id; }); });
-  var j = mk({ plate: "PC-2026", vin: "WP1TEST0000002026", model: "Porsche Cayenne", sv: ["wash", "polish", "ceramic"], who: [w], plan: 480, startAt: m(480 + 45 - 1), pauses: [{ from: m(270), to: m(225), why: "lunch", by: w }], demo: 1, show: 1, cls: 1 });
-  j.steps.slice(0, 2).forEach(function (s, i) { s.by = w; s.at = m([395, 130][i]); });
+  var j = mk({ plate: "PC-2026", vin: "WP1TEST0000002026", model: "Porsche Cayenne", sv: ["wash", "polish", "ceramic"], who: [w], plan: 480, startAt: backWork(n, 479), demo: 1, show: 1, cls: 1 });
+  j.steps.slice(0, 2).forEach(function (s, i) { s.by = w; s.at = j.startAt + (n - j.startAt) * [.2, .7][i]; }); liveDemo([j], n);
   j.cl = OF.upsert({ type: "p", name: "Kristaps Paraugs", phone: "+371 20000005", demo: 1 }); j.it = [{ k: "pr:w2", t: "", q: 1, p: 3500 }, { k: "pr:b1", t: "", q: 1, p: 25000 }, { k: "pr:c6", t: "", q: 1, p: 60000 }];
   D.jobs.push(j); D.ex2 = 1; save(); return j;
 }
@@ -301,6 +343,8 @@ function timer(j) {
 }
 function actions(j) {
   var p = openPause(j), a = function (n, c, i, t) { return '<button type="button" class="btn ' + c + '" data-act="' + n + '" data-id="' + j.id + '">' + i + t + "</button>"; };
+  if (!p && xtra(j)) return '<div class="acts row2">' + a("xt-off", "", I.pause, T("otEnd")) + a("finish", "wht", I.done, T("finish")) + "</div>";
+  if (idle(j, Date.now())) return '<div class="acts row2">' + a("xt-on", "", I.play, T("otGo")) + a("finish", "wht", I.done, T("finish")) + "</div>";
   return '<div class="acts ' + (p ? "row2" : "row3") + '">' + (p ? a("resume", "pri", I.play, T("resume")) : a("pause", "", I.pause, T("pause")) + a("extend", "", I.plus, T("time"))) + a("finish", "wht", I.done, T("finish")) + "</div>";
 }
 function reqBox(j) {
@@ -311,9 +355,9 @@ function reqBox(j) {
 }
 function photos(a) { a = a.filter(function (r) { return PH[r]; }); return a.length ? '<div class="photos">' + a.map(phBtn).join("") + "</div>" : ""; }
 function card(j) {
-  var p = openPause(j), x = extMin(j);
+  var p = openPause(j), x = extMin(j), o = !p && xtra(j);
   return '<article class="card' + (pend(j) ? " k-req" : "") + '" data-tj="' + j.id + '"><button type="button" class="c-head' + (PH[j.in[0]] ? " wp" : "") + '" data-act="open" data-id="' + j.id + '">' + (PH[j.in[0]] ? '<span class="ph">' + pic(j.in[0]) + "</span>" : "") + '<span class="c-main"><b>' + esc(j.model || T("auto")) + '</b><span class="c-sub">' + esc(names(j.who)) + "</span></span>" + ident(j) + "</button>" + timer(j) + stages(j) +
-    (p || x ? '<div class="tags">' + (p ? '<span class="pill">' + T("pauseP", T(p.why)) + "</span>" : "") + (x ? '<span class="pill">' + T("approvedP", dur(x * MIN)) + "</span>" : "") + "</div>" : "") +
+    (p || x || o ? '<div class="tags">' + (o ? '<span class="pill warn">' + T("otP", hm(o.from)) + "</span>" : "") + (p ? '<span class="pill">' + T("pauseP", T(p.why)) + "</span>" : "") + (x ? '<span class="pill">' + T("approvedP", dur(x * MIN)) + "</span>" : "") + "</div>" : "") +
     reqBox(j) + (can(j) ? actions(j) : '<p class="ro">' + T("ro") + "</p>") + "</article>";
 }
 function rowDone(j) {
@@ -380,8 +424,8 @@ function vTeam() {
   var a = active(), t = Date.now(), f = finished();
   return '<h1 class="title">' + T("team") + '</h1><div class="cards">' + masters().map(function (w) {
     var m = a.filter(function (j) { return j.who.indexOf(w) >= 0; }), dn = f.filter(function (j) { return j.st === "done" && j.who.indexOf(w) >= 0 && j.endAt >= sod(t); }).length;
-    var bad = m.some(function (j) { return kind(j, t) === "bad"; }), run = m.some(function (j) { return !openPause(j); });
-    return '<section class="person"><header><b>' + esc(un(w)) + '</b><span class="pill ' + (bad ? "bad" : run ? "ok" : "") + '">' + (bad ? T("hasOver") : run ? T("working") : m.length ? T("paused") : T("free")) + "</span></header>" +
+    var bad = m.some(function (j) { return kind(j, t) === "bad"; }), run = m.some(function (j) { return !openPause(j) && !idle(j, t); });
+    return '<section class="person"><header><b>' + esc(un(w)) + '</b><span class="pill ' + (bad ? "bad" : run ? "ok" : "") + '">' + (bad ? T("hasOver") : run ? T("working") : m.length ? T(m.some(openPause) ? "paused" : "offP") : T("free")) + "</span></header>" +
       m.map(function (j) { return '<button type="button" class="pj" data-act="open" data-id="' + j.id + '" data-tj="' + j.id + '"><span class="c-main"><b>' + esc(name(j)) + '</b><span class="c-sub">' + esc(sv(j.sv)) + '</span></span><span><span class="lbl"></span><span class="big">0:00:00</span></span></button>'; }).join("") +
       "<footer>" + T("doneToday", dn) + "</footer></section>";
   }).join("") + "</div>";
@@ -402,11 +446,23 @@ function vRep() {
   if (r.length) h += '<section class="rs"><h2 class="h2">' + T("whyExt") + '</h2><div class="panel">' + r.map(function (k) { return '<div class="hb"><div><span>' + T(k) + '</span><span class="muted">' + dur(why[k].m * MIN) + '</span></div><div class="bar"><i style="background:var(--warn);width:' + why[k].m / why[r[0]].m * 100 + '%"></i></div></div>'; }).join("") + "</div></section>";
   return h + '<section class="rs wide"><h2 class="h2">' + T("journal") + "</h2>" + (l.length ? '<div class="rows">' + l.map(rowDone).join("") + "</div>" : '<div class="empty">' + T("emptyRep") + "</div>") + "</section>";
 }
+function mm(x) { return Math.floor(x / 60) + ":" + pad(x % 60); }
+function whText() { var w = whNow(); if (!w) return T("whOff"); var d = w.days.map(function (x) { return x || 7; }).sort(), run = d.length > 2 && d[d.length - 1] - d[0] === d.length - 1, n = function (x) { return T("wd")[x % 7]; }; return (run ? n(d[0]) + "–" + n(d[d.length - 1]) : d.map(n).join(", ")) + " " + mm(w.a) + "–" + mm(w.b) + (w.m > w.l ? ", " + T("whLun", mm(w.l), mm(w.m)) : ""); }
+function oHrs() {
+  var w = S.D.set.wh, i = function (id, l, v) { return '<div class="fld"><label class="lb1" for="' + id + '">' + T(l) + '</label><input class="inp" type="time" id="' + id + '" value="' + (v ? pad(Math.floor(v / 60)) + ":" + pad(v % 60) : "") + '"></div>'; };
+  F = { how: w.on ? "1" : "0", days: w.days.map(String) };
+  show(T("whT"), fld(T("whHow"), chips("how", [{ v: "1", t: T("whOn1") }, { v: "0", t: T("whOn0") }], F.how)) + fld(T("whDays"), chips("days", [1, 2, 3, 4, 5, 6, 0].map(function (x) { return { v: String(x), t: T("wd")[x] }; }), F.days, true)) + '<div class="row2">' + i("w-a", "whA", w.a) + i("w-b", "whB", w.b) + '</div><div class="row2">' + i("w-l", "whL", w.m > w.l ? w.l : 0) + i("w-m", "whM", w.m > w.l ? w.m : 0) + "</div>" + hint("whHint") + foot("s-hrs", T("save")), { t: "f" });
+}
+function sHrs() {
+  var v = function (s) { var x = val(s).split(":"); return x.length > 1 ? +x[0] * 60 + +x[1] : 0; }, a = v("#w-a"), b = v("#w-b"), l = v("#w-l"), m = v("#w-m"); if (!boss()) return;
+  if (!F.days.length || b - a < 60 || (!!l !== !!m) || (l && !(l > a && m > l && m < b))) return err(T("e_wh"));
+  S.D.set.wh = { on: +F.how, a: a, b: b, l: l, m: m, days: F.days.map(Number) }; delete watch.of; fin(T("k_edit"));
+}
 function vMe() {
   var p = "Notification" in window ? Notification.permission : "none";
   return '<h1 class="title">' + T("me") + '</h1><div class="stack" style="margin-top:14px"><div class="panel"><b style="font-size:18px">' + esc(un(S.me)) + '</b><p class="muted">' + T(boss() ? "roleBoss" : "roleWorker") + "</p></div>" +
     '<div class="panel"><b>' + T("lang") + "</b>" + '<div class="seg" role="group" style="margin:10px 0 0;background:var(--bg)">' + LANGS.map(function (x) { return '<button type="button" lang="' + x[0] + '" data-act="lang" data-v="' + x[0] + '" aria-pressed="' + (x[0] === lang) + '">' + x[1] + "</button>"; }).join("") + "</div></div>" +
-    (boss() ? '<div class="panel"><b>' + T("staff") + '</b><p class="muted" style="margin:4px 0 12px">' + T("staffB") + '</p><button type="button" class="btn wide" data-act="staff">' + T("staffBtn") + '</button></div><div class="panel"><b>' + T("coT") + '</b><p class="muted" style="margin:4px 0 12px">' + T("coB") + '</p><button type="button" class="btn wide" data-act="co">' + T("coBtn") + "</button></div>" + (DK.on() ? "" : '<div class="panel"><b>' + T("law") + (OF.bad() ? ' <span class="pill bad">' + T("lawBad", OF.bad()) + "</span>" : "") + '</b><p class="muted" style="margin:4px 0 12px">' + T("lawPan") + '</p><button type="button" class="btn wide" data-act="tab" data-v="law">' + T("lawBtn") + "</button></div>") : '<div class="panel"><b>' + T("pvT") + '</b><button type="button" class="btn wide" style="margin-top:12px" data-act="pv-w">' + T("pvRead") + "</button></div>") +
+    (boss() ? '<div class="panel"><b>' + T("staff") + '</b><p class="muted" style="margin:4px 0 12px">' + T("staffB") + '</p><button type="button" class="btn wide" data-act="staff">' + T("staffBtn") + '</button></div><div class="panel"><b>' + T("coT") + '</b><p class="muted" style="margin:4px 0 12px">' + T("coB") + '</p><button type="button" class="btn wide" data-act="co">' + T("coBtn") + "</button></div>" + '<div class="panel"><b>' + T("whT") + '</b><p class="muted" style="margin:4px 0 12px">' + whText() + '</p><button type="button" class="btn wide" data-act="hrs">' + T("whBtn") + "</button></div>" + (DK.on() ? "" : '<div class="panel"><b>' + T("law") + (OF.bad() ? ' <span class="pill bad">' + T("lawBad", OF.bad()) + "</span>" : "") + '</b><p class="muted" style="margin:4px 0 12px">' + T("lawPan") + '</p><button type="button" class="btn wide" data-act="tab" data-v="law">' + T("lawBtn") + "</button></div>") : '<div class="panel"><b>' + T("pvT") + '</b><button type="button" class="btn wide" style="margin-top:12px" data-act="pv-w">' + T("pvRead") + "</button></div>") +
     '<div class="panel"><b>' + T("sndT") + '</b><p class="muted" style="margin-top:4px">' + T("sndB") + "</p>" + seg("snd", [["1", T("sndOn")], ["0", T("sndOff")]], sndOn() ? "1" : "0") + '<button type="button" class="btn wide" data-act="snd-t">' + T("sndTest") + '</button><button type="button" class="btn wide" style="margin-top:8px" data-act="demo-job">' + T("dmGo") + '</button></div>' +
     '<div class="panel"><b>' + T("push") + '</b><p class="muted" style="margin:4px 0 ' + (p === "granted" || p === "default" ? 12 : 0) + 'px">' + T({ granted: "pushOn", denied: "pushNo", none: "pushNone" }[p] || "pushAsk") + "</p>" +
     (p === "granted" ? '<button type="button" class="btn wide" data-act="n-test">' + T("pushTest") + "</button>" : p === "default" ? '<button type="button" class="btn pri wide" data-act="n-on">' + T("pushBtn") + "</button>" : "") + "</div>" + install() +
@@ -434,10 +490,10 @@ function tick() {
   document.querySelectorAll("[data-tj]").forEach(function (el) {
     var j = job(el.getAttribute("data-tj")); if (!j || j.st !== "active") return;
     var k = kind(j, t), l = left(j, t), q = function (s) { return el.querySelector(s); };
-    ["ok", "warn", "bad", "pause"].forEach(function (x) { el.classList.toggle("k-" + x, x === k); });
+    ["ok", "warn", "bad", "pause", "off"].forEach(function (x) { el.classList.toggle("k-" + x, x === k); });
     q(".lbl").textContent = l < 0 ? T("over") : T("left"); q(".big").textContent = clock(l);
-    if (q(".dv")) { q(".dl").textContent = k === "pause" ? T("stopped") : l < 0 ? T("dueWas") : T("dueBy"); q(".dv").textContent = k === "pause" ? T("since", hm(openPause(j).from)) : when(due(j, t)); }
-    var d = q(".dial"); if (d) { var p = worked(j, t) / total(j); d.dataset.p = Math.round(p * 100); if (!d._sw) setDial(d, Math.max(1, Math.min(DN, Math.round(p * DN))), Math.round(p * 100)); ["ok", "warn", "bad", "pause"].forEach(function (x) { d.classList.toggle("d-" + x, x === k); }); }
+    if (q(".dv")) { q(".dl").textContent = k === "pause" ? T("stopped") : k === "off" ? T("offL") : l < 0 ? T("dueWas") : T("dueBy"); q(".dv").textContent = k === "pause" ? T("since", hm(openPause(j).from)) : when(k === "off" ? nextWork(whNow(), t) : due(j, t)); }
+    var d = q(".dial"); if (d) { var p = worked(j, t) / total(j); d.dataset.p = Math.round(p * 100); if (!d._sw) setDial(d, Math.max(1, Math.min(DN, Math.round(p * DN))), Math.round(p * 100)); ["ok", "warn", "bad", "pause", "off"].forEach(function (x) { d.classList.toggle("d-" + x, x === k); }); }
   });
 }
 
@@ -519,6 +575,7 @@ function timeline(j) {
   var a = [{ at: j.startAt, k: "ok", t: T("hStart"), b: T("hNorm", un(j.by), dur(j.plan * MIN)), n: j.note }];
   j.pauses.forEach(function (p) { a.push({ at: p.from, k: "", t: T("pauseP", T(p.why)), b: p.to ? T("hPaused", un(p.by), dur(p.to - p.from)) : T("hPauseNow", un(p.by)) }); });
   j.ext.forEach(function (e) { a.push({ at: e.at, k: "warn", t: T("hExt", dur(e.min * MIN), T(e.why)), b: un(e.by), n: tx(e.note), ph: e.ph }); if (e.dAt) a.push({ at: e.dAt, k: e.st === "ok" ? "ok" : "bad", t: T({ ok: "hOk", no: "hNo" }[e.st] || "hOff"), b: un(e.dBy), n: e.dNote }); });
+  (j.xt || []).forEach(function (x) { a.push({ at: x.from, k: "warn", t: T("otT"), b: un(x.by) + (x.to ? ", " + dur(x.to - x.from) : "") }); });
   j.log.forEach(function (l) { a.push({ at: l.at, k: "", t: T(l.t), b: un(l.b) }); });
   if (j.st === "done") a.push({ at: j.endAt, k: "ok", t: T("hDone"), b: un(j.endBy), n: j.endNote });
   if (j.st === "cancel") a.push({ at: j.endAt, k: "bad", t: T("hCanc", T(j.endNote)), b: un(j.endBy) });
@@ -584,7 +641,7 @@ var DO = {
     if (!F.who.length) return err(T("e_who"));
     if (!m) return err(T("e_min")); var de = OF.dealErr(); if (de) return err(de);
     var j = mk({ plate: pl, vin: vn, model: mo, sv: SERVICES.filter(function (s) { return F.sv.indexOf(s) >= 0; }), who: F.who.slice(), plan: m, in: F.ph, note: val("#f-note"), by: S.me });
-    F.ph = []; OF.dealSave(j); S.D.jobs.push(j); notify(others(j), "n_new", { whos: j.who, plan: m }, j.id); S.tab = "jobs"; fin(T("k_run", when(due(j, Date.now()))));
+    F.ph = []; OF.dealSave(j); S.D.jobs.push(j); notify(others(j), "n_new", { whos: j.who, plan: m }, j.id); S.tab = "jobs"; fin(idle(j, Date.now()) ? T("k_off", when(nextWork(whNow(), Date.now()))) : T("k_run", when(due(j, Date.now()))));
   },
   "s-edit": function () {
     var j = job(F.id), pl = val("#f-pl").toUpperCase(), mo = val("#f-mo"), vn = vinIn(), m = boss() ? hoursIn() : j.plan;
@@ -599,6 +656,9 @@ var DO = {
     var was = j.who; j.plate = pl; j.vin = vn; j.model = mo; j.who = F.who.slice(); j.plan = m; j.log.push({ at: Date.now(), t: "hEdit", b: S.me });
     notify(was.concat(j.who, [bossId()]), "n_edit", { who: S.me }, j.id); fin(T("k_edit"));
   },
+  "xt-on": function (d, j) { (j.xt = j.xt || []).push({ from: Date.now(), to: 0, by: S.me }); notify(others(j), "n_ot", { who: S.me }, j.id); save(); render(); if (sheet && sheet.t === "d") oDet(j.id, true); toast(T("k_ot", when(due(j, Date.now())))); },
+  "xt-off": function (d, j) { var x = xtra(j); if (x) x.to = Date.now(); save(); render(); if (sheet && sheet.t === "d") oDet(j.id, true); toast(T("k_off", when(nextWork(whNow() || WH0, Date.now())))); },
+  hrs: function () { if (boss()) oHrs(); }, "s-hrs": sHrs,
   "s-pause": function () { if (!F.why) return err(T("e_why")); var j = job(F.id); if (!openPause(j)) j.pauses.push({ from: Date.now(), to: 0, why: F.why, by: S.me }); fin(T("k_pause")); },
   "s-ext": function () {
     var j = job(F.id), nt = val("#f-note"), b = boss();
@@ -613,10 +673,10 @@ var DO = {
   "s-deny": function () { var j = job(F.id), e = pend(j); if (e) { e.st = "no"; e.dBy = S.me; e.dAt = Date.now(); e.dNote = val("#f-note"); notify(j.who, "n_no", { note: e.dNote }, j.id); } fin(T("k_no")); },
   "s-fin": function () {
     var j = job(F.id); if (F.busy) return err(T("e_wait")); if (!F.ph.length) return err(T("e_out"));
-    endPause(j); dropReq(j); j.out = j.out.concat(F.ph); F.ph = []; j.endAt = Date.now(); j.endBy = S.me; j.endNote = val("#f-note"); j.st = "done";
+    endPause(j); dropReq(j); j.out = j.out.concat(F.ph); F.ph = []; j.endAt = Date.now(); seal(j); j.endBy = S.me; j.endNote = val("#f-note"); j.st = "done";
     var r = result(j); notify(others(j), "n_done", { res: r }, j.id); fin(T("k_done", resText(r))); $("#toast").classList.remove("on"); party(j, r);
   },
-  "s-cancel": function () { if (!F.why) return err(T("e_why")); var j = job(F.id); endPause(j); dropReq(j); j.endAt = Date.now(); j.endBy = S.me; j.endNote = F.why; j.st = "cancel"; notify(others(j), "n_canc", { why: F.why }, j.id); fin(T("k_canc")); },
+  "s-cancel": function () { if (!F.why) return err(T("e_why")); var j = job(F.id); endPause(j); dropReq(j); j.endAt = Date.now(); seal(j); j.endBy = S.me; j.endNote = F.why; j.st = "cancel"; notify(others(j), "n_canc", { why: F.why }, j.id); fin(T("k_canc")); },
   "demo-job": showDemo, "fx-ok": endAlarm, "fx-ext": function (d, j) { endAlarm(); oExt(j); }, "fx-fin": function (d, j) { endAlarm(); oFin(j); },
   snd: function (d) { ls("elite.snd", d.v); if (d.v === "1") chime(); render(); }, "snd-t": function () { var j = active().filter(function (x) { return boss() || isMine(x); })[0] || active()[0] || S.D.jobs[0]; if (j) alarm(j, 1); else ringOnce(); },
   logout: function () { fxQ = []; showAlarm();  S.me = null; pick = null; ls("elite.me", null); render(); scrollTo(0, 0); },
@@ -655,11 +715,11 @@ var INV = window.EliteInvoice({ S: S, T: T, esc: esc, val: val, I: I, fld: fld, 
   render: function () { render(); }, lang: function () { return lang; }, sheet: function () { return sheet; }, tr: tr, F: function (x) { if (x !== undefined) F = x; return F; },
   client: function (id) { return OF.client(id); }, clients: function () { return OF.clients(); }, asBuyer: function (c) { return OF.asBuyer(c); }, upsert: function (o) { return OF.upsert(o); } });
 function tr(l, k) { return k.indexOf("pr:") === 0 ? OF.prName(k.slice(3), l) : LANG[l][k] || k; }
-var OF = window.EliteOffice({ S: S, T: T, esc: esc, val: val, I: I, INV: INV, fld: fld, chips: chips, foot: foot, show: show, close: close, save: save, toast: toast, err: err, uid: uid, name: name, job: job, boss: boss, bossId: bossId, langs: LANGS, services: SERVICES, user: user, un: un, names: names, sv: sv, masters: masters, can: can, active: active, openPause: openPause, ident: ident, hm: hm, PH: PH, savePhoto: putPhoto, dropPhoto: dropPhoto, det: function (id) { oDet(id); },
+var OF = window.EliteOffice({ S: S, T: T, esc: esc, val: val, I: I, INV: INV, fld: fld, chips: chips, foot: foot, show: show, close: close, save: save, toast: toast, err: err, uid: uid, name: name, job: job, boss: boss, bossId: bossId, langs: LANGS, services: SERVICES, user: user, un: un, names: names, sv: sv, masters: masters, can: can, active: active, openPause: openPause, idle: idle, WH0: WH0, liveDemo: liveDemo, ident: ident, hm: hm, PH: PH, savePhoto: putPhoto, dropPhoto: dropPhoto, det: function (id) { oDet(id); },
   render: function () { render(); }, lang: function () { return lang; }, tr: tr, F: function (x) { if (x !== undefined) F = x; return F; } });
-var DK = window.EliteDesk({ OF: OF, S: S, T: T, esc: esc, I: I, INV: INV, boss: boss, un: un, names: names, sv: sv, name: name, masters: masters, active: active, finished: finished, kind: kind, pend: pend, openPause: openPause, left: left, due: due, total: total, worked: worked, result: result, resText: resText, resPill: resPill, dur: dur, when: when, hm: hm, sod: sod, plate: plate, ident: ident, dial: dial, reqBox: reqBox, unread: unread, mineNotes: mineNotes, noteText: noteText, vMe: vMe, vRep: vRep, tick: tick, render: function () { render(); } });
+var DK = window.EliteDesk({ OF: OF, S: S, T: T, esc: esc, I: I, INV: INV, boss: boss, un: un, names: names, sv: sv, name: name, masters: masters, active: active, finished: finished, kind: kind, pend: pend, openPause: openPause, idle: idle, xtra: xtra, segs: segs, today: function (t) { var w = whNow(); return w ? wins(w, t) : []; }, left: left, due: due, total: total, worked: worked, result: result, resText: resText, resPill: resPill, dur: dur, when: when, hm: hm, sod: sod, plate: plate, ident: ident, dial: dial, reqBox: reqBox, unread: unread, mineNotes: mineNotes, noteText: noteText, vMe: vMe, vRep: vRep, tick: tick, render: function () { render(); } });
 Object.keys(INV.act).forEach(function (k) { DO[k] = INV.act[k]; }); Object.keys(OF.act).forEach(function (k) { DO[k] = OF.act[k]; }); Object.keys(DK.act).forEach(function (k) { DO[k] = DK.act[k]; });
-var NEED = { "fx-ext": 1, "fx-fin": 1, pause: 1, extend: 1, finish: 1, edit: 1, cancel: 1, resume: 1, step: 1, "approve": 2, deny: 2, reopen: 2 };
+var NEED = { "xt-on": 1, "xt-off": 1, "fx-ext": 1, "fx-fin": 1, pause: 1, extend: 1, finish: 1, edit: 1, cancel: 1, resume: 1, step: 1, "approve": 2, deny: 2, reopen: 2 };
 document.addEventListener("click", function (ev) {
   var el = ev.target.closest("[data-act]"); if (!el || el.disabled) return;
   var d = el.dataset, f = DO[d.act]; if (!f) return;

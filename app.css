@@ -87,7 +87,7 @@ h1,h2,h3,p{margin:0}
 .tm .big{display:block;font:700 50px/1 var(--mono);letter-spacing:-.5px;margin:1px 0 5px}
 .tm .due{font-size:14px;color:var(--muted);font-weight:500}
 .tm .due b{color:var(--ink);font-weight:700;white-space:nowrap}
-.k-ok .big{color:var(--ink)}.k-warn .big{color:var(--warn)}.k-bad .big,.k-bad .tm .lbl{color:var(--bad)}.k-pause .big{color:var(--muted)}
+.k-ok .big{color:var(--ink)}.k-warn .big{color:var(--warn)}.k-bad .big,.k-bad .tm .lbl{color:var(--bad)}.k-pause .big,.k-off .big{color:var(--muted)}
 .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:4px;background:var(--ok)}
 .k-warn .bar i{background:var(--warn)}.k-bad .bar i{background:var(--bad)}.k-pause .bar i{background:var(--muted)}
@@ -300,7 +300,7 @@ input[type=date].inp{color-scheme:dark;padding:12px 10px;font-size:15px;min-widt
 .gb span{position:relative;display:block;padding:0 10px 0 12px;line-height:34px;font-weight:700;font-size:13px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.55)}
 .gb u{position:absolute;top:0;bottom:0;pointer-events:none}.gw{background:color-mix(in srgb,var(--k) 27%,transparent)}
 .gp,.dk-leg .g-pause{background:repeating-linear-gradient(135deg,#454B52 0 4px,#24282C 4px 8px)}.go{background:var(--bad);opacity:.62}
-.gb.g-warn{--k:var(--warn)}.gb.g-bad{--k:var(--bad)}.gb.g-pause{--k:#8A929A}.gb.g-done{--k:#C9CED3}
+.gb.g-warn{--k:var(--warn)}.gb.g-bad{--k:var(--bad)}.gb.g-pause,.gb.g-off{--k:#8A929A}.gb.g-done{--k:#C9CED3}
 .dk-leg .g-ok{background:var(--ok)}.dk-leg .g-warn{background:var(--warn)}.dk-leg .g-bad{background:var(--bad)}.dk-leg .g-done{background:#C9CED3}
 .dk-tw{overflow-x:auto}
 .dkt{font-size:14px}.dkt th,.dkt td{text-align:left;white-space:normal;padding:10px 12px 10px 0;vertical-align:middle}.dkt th{white-space:nowrap}.dkt th:first-child,.dkt td:first-child{padding-left:0}
@@ -335,11 +335,11 @@ input[type=date].inp{color-scheme:dark;padding:12px 10px;font-size:15px;min-widt
 .dial{position:relative;display:block;flex:none;width:54px;height:54px}.dial.xl{width:104px;height:104px}.dial svg{position:relative;display:block;width:100%;height:100%;overflow:visible}
 .dial path{fill:none;stroke:#3A3F45;stroke-width:3.2;stroke-linecap:round}.dial.xl path{stroke-width:2.6}.dial .rz{stroke:#6B3138}.dial .lit{stroke:var(--k);transition:stroke .6s}
 .dial text{text-anchor:middle;font-family:var(--mono);font-weight:700;fill:var(--ink)}.dial .pc{font-size:28px}.dial .pc.w{font-size:23px}.dial.xl .pc,.dial.xl .pc.w{font-size:27px}.dial .pl{font:600 11.5px Manrope,sans-serif;fill:var(--muted)}
-.d-ok{--k:var(--ok)}.d-warn{--k:var(--warn)}.d-bad{--k:var(--bad)}.d-pause{--k:#8A929A}.d-none{--k:#C9CED3}.d-pause .pc{fill:var(--muted)}
+.d-ok{--k:var(--ok)}.d-warn{--k:var(--warn)}.d-bad{--k:var(--bad)}.d-pause,.d-off{--k:#8A929A}.d-none{--k:#C9CED3}.d-pause .pc,.d-off .pc{fill:var(--muted)}
 /* живая шкала: бегущая риска, свечение у срока, пульс при просрочке */
 .dial::before{content:"";position:absolute;inset:-16%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--k) 62%,transparent) 0,color-mix(in srgb,var(--k) 26%,transparent) 48%,transparent 70%);opacity:0;pointer-events:none}
 .dial.live.d-ok::before{opacity:.16}.dial.live.d-warn::before{opacity:.34;animation:breath 3.2s ease-in-out infinite alternate}.dial.live.d-bad::before{animation:pulse 1.5s ease-in-out infinite}
-.dial .now{stroke:#fff;animation:sec 1s ease-in-out infinite}.dial.d-pause .now,.dial.d-bad .now{display:none}
+.dial .now{stroke:#fff;animation:sec 1s ease-in-out infinite}.dial.d-pause .now,.dial.d-off .now,.dial.d-bad .now{display:none}
 .dial.live.d-warn .lit{filter:drop-shadow(0 0 2.5px var(--k))}.dial.live.d-bad .lit{filter:drop-shadow(0 0 3.5px var(--k));animation:lit 1.5s ease-in-out infinite}
 @keyframes sec{0%,100%{opacity:1}50%{opacity:.15}}@keyframes breath{from{opacity:.14}to{opacity:.42}}
 @keyframes pulse{0%,100%{opacity:.22;transform:scale(.94)}50%{opacity:1;transform:scale(1.1)}}@keyframes lit{0%,100%{opacity:.62}50%{opacity:1}}
@@ -347,8 +347,9 @@ input[type=date].inp{color-scheme:dark;padding:12px 10px;font-size:15px;min-widt
 @keyframes edge{0%,100%{opacity:.12}50%{opacity:1}}
 .tm .big{transition:color .6s}.k-bad .tm .big{text-shadow:0 0 22px rgba(255,95,107,.5)}.k-warn .tm .big{text-shadow:0 0 20px rgba(255,208,74,.28)}
 .dkt tr.k-bad>td{background:rgba(255,95,107,.09)}.dkt tr.k-bad>td:first-child{box-shadow:inset 3px 0 0 var(--bad)}.dkt tr.k-bad .big{text-shadow:0 0 16px rgba(255,95,107,.55)}.dk-car .dial{margin-left:10px}
+.lun{position:absolute;top:0;bottom:0;background:rgba(255,255,255,.035);pointer-events:none}
 .gb.g-bad{animation:bar 1.5s ease-in-out infinite}@keyframes bar{0%,100%{box-shadow:inset 3px 0 0 var(--k)}50%{box-shadow:inset 3px 0 0 var(--k),0 0 16px rgba(255,95,107,.6)}}
-[data-tj]:not(.k-pause) .stg i.cur{background:linear-gradient(90deg,var(--acc) 0 38%,#FFD9C7 50%,var(--acc) 62%) 100% 0/260% 100%;animation:run 2.4s linear infinite}@keyframes run{from{background-position:100% 0}to{background-position:0 0}}
+[data-tj]:not(.k-pause):not(.k-off) .stg i.cur{background:linear-gradient(90deg,var(--acc) 0 38%,#FFD9C7 50%,var(--acc) 62%) 100% 0/260% 100%;animation:run 2.4s linear infinite}@keyframes run{from{background-position:100% 0}to{background-position:0 0}}
 /* сигнал и итог на весь экран */
 .fx{position:fixed;inset:0;z-index:75;display:grid;place-items:center;padding:calc(20px + var(--st)) 22px calc(20px + var(--sb));background:#0B0C0E;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s;overflow:auto}
 .fx.on{opacity:1;visibility:visible;transition:opacity .25s}.fx.al{background:radial-gradient(circle at 50% 32%,#571520,#120A0C 64%)}.fx.pt{pointer-events:none}
