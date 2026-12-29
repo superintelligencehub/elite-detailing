@@ -198,6 +198,9 @@ var I = {
   ceramic: ic('<path d="M12 3l7.500 2.800v5.700c0 4.600-3.200 7.900-7.500 9.500-4.300-1.600-7.500-4.900-7.500-9.500V5.800z"/><path d="M8.800 12l2.300 2.300 4.300-4.500"/>'),
   repair: ic('<rect x="4" y="3.500" width="13" height="5.500" rx="1.500"/><path d="M17 6.250h2.500v5.250H12v3"/><rect x="10.400" y="14.500" width="3.200" height="6" rx="1"/>'),
   engine: ic('<path d="M7 8.500h6.500l2 2H18V9h2.500v8H18v-1.500h-2.500l-2 2.500H9l-2.500-2.500H4v-5h1.500z"/><path d="M10 8.500V5.500M7.500 5.500h5"/>'),
+  inv: ic('<path d="M6 3h9l4 4v14l-2.500-1.500L14 21l-2-1.500L10 21l-2.500-1.500L5 21V4a1 1 0 0 1 1-1z"/><path d="M9 9h4M9 13h6"/>'),
+  send: ic('<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>'),
+  down: ic('<path d="M12 4v11M7.500 11 12 15.500 16.500 11M5 20h14"/>'),
   copy: ic('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>'),
   pause: ic('<path d="M9 5v14M15 5v14"/>'), play: ic('<path d="M7 5v14l12-7z"/>'), plus: ic('<path d="M12 5v14M5 12h14"/>')
 };
@@ -239,7 +242,7 @@ function head() {
 }
 function seg(act, items, cur) { return '<div class="seg" role="group">' + items.map(function (x) { return '<button type="button" data-act="' + act + '" data-v="' + x[0] + '" aria-pressed="' + (x[0] === cur) + '">' + x[1] + "</button>"; }).join("") + "</div>"; }
 function nav() {
-  var it = boss() ? ["jobs", "team", "rep", "me"] : ["jobs", "done", "me"];
+  var it = boss() ? ["jobs", "team", "inv", "rep", "me"] : ["jobs", "done", "me"];
   return '<nav class="nav" ><div>' + it.map(function (x) { return '<button type="button" data-act="tab" data-v="' + x + '"' + (S.tab === x ? ' aria-current="page"' : "") + ">" + I[x] + T(x) + "</button>"; }).join("") + "</div></nav>";
 }
 function active() { var t = Date.now(); return S.D.jobs.filter(function (j) { return j.st === "active"; }).sort(function (a, b) { return (!!openPause(a) - !!openPause(b)) || left(a, t) - left(b, t); }); }
@@ -305,7 +308,7 @@ function vMe() {
   var p = "Notification" in window ? Notification.permission : "none";
   return '<h1 class="title">' + T("me") + '</h1><div class="stack" style="margin-top:14px"><div class="panel"><b style="font-size:18px">' + esc(un(S.me)) + '</b><p class="muted">' + T(boss() ? "roleBoss" : "roleWorker") + "</p></div>" +
     '<div class="panel"><b>' + T("lang") + "</b>" + '<div class="seg" role="group" style="margin:10px 0 0;background:var(--bg)">' + LANGS.map(function (x) { return '<button type="button" lang="' + x[0] + '" data-act="lang" data-v="' + x[0] + '" aria-pressed="' + (x[0] === lang) + '">' + x[1] + "</button>"; }).join("") + "</div></div>" +
-    (boss() ? '<div class="panel"><b>' + T("staff") + '</b><p class="muted" style="margin:4px 0 12px">' + T("staffB") + '</p><button type="button" class="btn wide" data-act="staff">' + T("staffBtn") + "</button></div>" : "") +
+    (boss() ? '<div class="panel"><b>' + T("staff") + '</b><p class="muted" style="margin:4px 0 12px">' + T("staffB") + '</p><button type="button" class="btn wide" data-act="staff">' + T("staffBtn") + '</button></div><div class="panel"><b>' + T("coT") + '</b><p class="muted" style="margin:4px 0 12px">' + T("coB") + '</p><button type="button" class="btn wide" data-act="co">' + T("coBtn") + "</button></div>" : "") +
     '<div class="panel"><b>' + T("push") + '</b><p class="muted" style="margin:4px 0 ' + (p === "granted" || p === "default" ? 12 : 0) + 'px">' + T({ granted: "pushOn", denied: "pushNo", none: "pushNone" }[p] || "pushAsk") + "</p>" +
     (p === "granted" ? '<button type="button" class="btn wide" data-act="n-test">' + T("pushTest") + "</button>" : p === "default" ? '<button type="button" class="btn pri wide" data-act="n-on">' + T("pushBtn") + "</button>" : "") + "</div>" + install() +
     '<button type="button" class="btn wide" data-act="logout">' + T("logout") + "</button>" + (boss() ? '<button type="button" class="btn bad wide" data-act="reset">' + T("clear") + "</button>" : "") +
@@ -315,7 +318,7 @@ function render() {
   document.documentElement.lang = lang;
   if (!S.me) return vLogin();
   var y = scrollY;
-  $("#app").innerHTML = '<div class="wrap">' + head() + "<main>" + ({ jobs: vJobs, done: vDone, team: vTeam, rep: vRep, me: vMe }[S.tab] || vJobs)() + "</main></div>" + nav();
+  $("#app").innerHTML = '<div class="wrap">' + head() + "<main>" + ({ jobs: vJobs, done: vDone, team: vTeam, rep: vRep, me: vMe, inv: INV.view }[boss() || (S.tab !== "inv" && S.tab !== "rep" && S.tab !== "team") ? S.tab : "jobs"] || vJobs)() + "</main></div>" + nav();
   scrollTo(0, y); tick();
 }
 function tick() {
@@ -422,6 +425,7 @@ function oDet(id, keep) {
   h += '<h2 class="h2">' + T("about") + '</h2><div class="box"><dl class="kv">' + (j.vin ? '<dt>VIN</dt><dd><button type="button" class="vin-c" data-act="copy" data-v="' + esc(j.vin) + '" aria-label="' + T("copy") + ': ' + esc(j.vin) + '">' + esc(j.vin) + I.copy + "</button></dd>" : "") + [["works", sv(j.sv)], ["workers", names(j.who)], ["norm", dur(j.plan * MIN)], ["extra", extMin(j) ? "+" + dur(extMin(j) * MIN) : T("none")], ["pauses", j.pauses.length ? dur(pausedMs(j, j.endAt || Date.now())) : T("none")]].map(function (x) { return "<dt>" + T(x[0]) + "</dt><dd>" + esc(x[1]) + "</dd>"; }).join("") + "</dl></div>";
   h += '<h2 class="h2">' + T("history") + "</h2>" + timeline(j);
   if (a && can(j)) h += '<div class="row2" style="margin-top:14px"><button type="button" class="btn" data-act="edit" data-id="' + j.id + '">' + T("edit") + '</button><button type="button" class="btn bad" data-act="cancel" data-id="' + j.id + '">' + T("cancel") + "</button></div>";
+  h += INV.inJob(j);
   if (!a && boss()) h += '<button type="button" class="btn wide" style="margin-top:14px" data-act="reopen" data-id="' + j.id + '">' + T("reopen") + "</button>";
   show(esc(j.model || T("auto")), h, { t: "d", id: id });
   if (keep) $("#sheet").scrollTop = y;
@@ -449,7 +453,7 @@ var DO = {
   approve: function (d, j) { var e = pend(j); if (!e) return; e.st = "ok"; e.dBy = S.me; e.dAt = Date.now(); notify(j.who, "n_ok", { ext: e.min, due: openPause(j) ? 0 : due(j, Date.now()) }, j.id); save(); render(); if (sheet && sheet.t === "d") oDet(j.id, true); toast(T("k_ok")); },
   step: function (d, j) { var s = j.steps[+d.i]; if (s.at) { s.at = 0; s.by = ""; } else { s.at = Date.now(); s.by = S.me; } save(); render(); oDet(j.id, true); },
   reopen: function (d, j) { j.pauses.push({ from: j.endAt, to: Date.now(), why: j.st === "cancel" ? "wasCancel" : "wasDone", by: j.endBy }); j.st = "active"; j.log.push({ at: Date.now(), k: "", t: "hBack", b: S.me }); delete j.endAt; j.endNote = ""; notify(j.who, "n_back", {}, j.id); fin(T("k_back")); },
-  chip: function (d, j, el) { var v = d.v; if (d.m) { var a = F[d.g], i = a.indexOf(v); if (i < 0) a.push(v); else a.splice(i, 1); el.setAttribute("aria-pressed", i < 0); } else { F[d.g] = v; el.parentNode.querySelectorAll(".chip").forEach(function (c) { c.setAttribute("aria-pressed", c === el); }); if (d.g === "plan" && $("#f-min")) $("#f-min").value = ""; } err(""); },
+  chip: function (d, j, el) { var v = d.v; if (d.m) { var a = F[d.g], i = a.indexOf(v); if (i < 0) a.push(v); else a.splice(i, 1); el.setAttribute("aria-pressed", i < 0); } else { F[d.g] = v; el.parentNode.querySelectorAll(".chip").forEach(function (c) { c.setAttribute("aria-pressed", c === el); }); if (d.g === "plan" && $("#f-min")) $("#f-min").value = ""; } err(""); if (F.on) F.on(d.g); },
   preset: function (d) {
     var p = PRESETS.filter(function (x) { return x.id === d.v; })[0]; F.sv = p.s.slice(); F.plan = String(p.h * 60); $("#f-min").value = "";
     document.querySelectorAll('[data-act="preset"]').forEach(function (c) { c.setAttribute("aria-pressed", c.dataset.v === d.v); });
@@ -519,12 +523,15 @@ var DO = {
     if (!boss()) return; Object.keys(PH).forEach(dropPhoto); var us = S.D.users, n = seed();
     if (d.v === "0") { n.jobs = []; n.notes = []; }
     USERS0.forEach(function (u) { var x = us.filter(function (y) { return y.id === u.id; })[0]; if (x && x.off && d.v === "1") x.off = 0; });
-    n.users = us; S.D = n; fin(T("clearedOk")); watch();
+    n.users = us; n.co = S.D.co; S.D = n; fin(T("clearedOk")); watch();
   },
   "n-on": function () { Notification.requestPermission().then(function (p) { render(); if (p === "granted") system(T("pushHi"), "Elite Detailing · Time Manager"); }); },
   "n-test": function () { system(T("n_30", "Volvo XC60", "30 " + T("min")), T("pushTry")); },
   install: function () { if (!installEvt) return; installEvt.prompt(); installEvt.userChoice.then(function () { installEvt = null; render(); }); }
 };
+var INV = window.EliteInvoice({ S: S, T: T, esc: esc, val: val, I: I, fld: fld, chips: chips, foot: foot, show: show, close: close, save: save, toast: toast, err: err, uid: uid, name: name, job: job, boss: boss, vinOk: vinOk, langs: LANGS,
+  render: function () { render(); }, lang: function () { return lang; }, sheet: function () { return sheet; }, tr: function (l, k) { return LANG[l][k] || k; }, F: function (x) { if (x !== undefined) F = x; return F; } });
+Object.keys(INV.act).forEach(function (k) { DO[k] = INV.act[k]; });
 var NEED = { pause: 1, extend: 1, finish: 1, edit: 1, cancel: 1, resume: 1, step: 1, "approve": 2, deny: 2, reopen: 2 };
 document.addEventListener("click", function (ev) {
   var el = ev.target.closest("[data-act]"); if (!el || el.disabled) return;
