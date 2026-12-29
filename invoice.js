@@ -62,6 +62,25 @@ function inJob(j) {
   return '<h2 class="h2">' + T("vOne") + "</h2>" + (l.length ? '<div class="rows">' + l.map(row).join("") + "</div>" : '<button type="button" class="btn pri wide" data-act="v-new" data-id="' + j.id + '">' + I.inv + T("vWrite") + "</button>");
 }
 
+/* ---------- для компьютера ---------- */
+function sums() { var r = { month: 0, open: 0, late: 0 }, mon = iso(Date.now()).slice(0, 7); all().forEach(function (v) { if (v.st === "void") return; var t = calc(v).total; if (v.date.slice(0, 7) === mon) r.month += t; if (!v.paid) { r.open += t; if (late(v)) r.late += t; } }); return r; }
+function desk() {
+  var l = all().slice().sort(function (a, b) { return b.date < a.date ? -1 : b.date > a.date ? 1 : b.at - a.at; }), s = sums();
+  var free = S.D.jobs.filter(function (j) { return j.st === "done" && !forJob(j.id).length; }).sort(function (a, b) { return b.endAt - a.endAt; }).slice(0, 8), tile = function (k, c, n) { return '<div class="tile"><span>' + T(k) + '</span><b class="' + (n ? c : "") + '">' + eur(n) + "</b></div>"; };
+  return '<div class="tiles dk-3">' + tile("vMonth", "", s.month) + tile("vOpenT", "c-warn", s.open) + tile("vLateT", "c-bad", s.late) + '</div><div class="dk-grid"><section class="dk-card"><div class="dk-h"><h2>' + T("vAll") + " <small>" + l.length + "</small></h2>" + (l.length ? '<button type="button" class="btn" data-act="v-csv">' + I.down + T("vCsv") + "</button>" : "") + "</div>" + (l.length ? '<div class="dk-tw"><table class="dkt"><thead><tr><th>' + ["vNo", "clientL", "vCar", "vDate", "vDue"].map(T).join("</th><th>") + '</th><th class="r">' + T("toPay") + "</th><th>" + T("dkState") + '</th><th><span class="sr">' + T("dkActs") + "</span></th></tr></thead><tbody>" + l.map(function (v) {
+    return '<tr data-act="v-open" data-id="' + v.id + '"><td class="nw"><button type="button" class="dk-link" data-act="v-open" data-id="' + v.id + '">' + esc(v.no) + "</button></td><td>" + esc(v.cl.name) + "</td><td>" + esc(v.car.model || "–") + '</td><td class="nw">' + dmy(v.date) + '</td><td class="nw">' + dmy(v.due) + '</td><td class="nw r"><b class="' + (v.st === "void" ? "sum off" : "") + '">' + eur(calc(v).total) + "</b></td><td>" + pill(v) + '</td><td class="nw">' + (v.st === "ok" ? '<button type="button" class="mini" data-act="v-print" data-id="' + v.id + '" aria-label="' + T("vPrint") + '" data-tip="' + T("vPrint") + '">' + I.print + "</button>" : "") + "</td></tr>";
+  }).join("") + "</tbody></table></div>" : '<p class="muted">' + T("vNone") + "</p>") + '</section><section class="dk-card"><h2>' + T("vFree") + "</h2>" + (free.length ? '<div class="dk-feed">' + free.map(function (j) { return '<button type="button" data-act="v-new" data-id="' + j.id + '"><b>' + esc(A.name(j)) + "</b><span>" + esc(j.sv.map(function (k) { return T(k); }).join(", ")) + '</span><small class="c-acc">' + T("vDo") + "</small></button>"; }).join("") + "</div>" : '<p class="muted">' + T("vNoFree") + "</p>") + "</section></div>";
+}
+function csv() {
+  var c = function (x) { x = String(x == null ? "" : x); if (/^[=+\-@\t]/.test(x) && !/^-?[\d,]+$/.test(x)) x = "'" + x; return '"' + x.replace(/"/g, '""') + '"'; }, n = function (x) { return fmt(x).replace(/\u00a0/g, ""); };
+  var rows = [["vNo", "vDate", "vServ", "vDue", "clientL", "regNo", "vCar", "plate", "net", "PVN", "toPay", "dkState"].map(T)].concat(all().map(function (v) { var r = calc(v); return [v.no, dmy(v.date), dmy(v.serv), dmy(v.due), v.cl.name, v.cl.reg, v.car.model, v.car.plate, n(r.net), n(r.vat), n(r.total), T(v.st === "void" ? "vVoid" : v.paid ? "vPaid" : late(v) ? "vLate" : "vOpen")]; }));
+  save2(new Blob(["\ufeff" + rows.map(function (r) { return r.map(c).join(";"); }).join("\r\n")], { type: "text/csv" }), "Rekini_" + iso(Date.now()) + ".csv");
+}
+function samples(jobs) {
+  var n = Date.now(), f = function (p) { return jobs.filter(function (j) { return j.plate === p; })[0]; }, mk = function (no, p, cl, due, paid, sum) { var j = f(p); return { id: A.uid(), no: no, job: j.id, demo: 1, lang: "lv", mode: "incl", vat: true, pay: "bank", paid: paid ? iso(n - paid * DAY) : "", date: iso(j.endAt), serv: iso(j.endAt), due: iso(n + due * DAY), note: "", st: "ok", at: j.endAt, by: "u0", sent: 1, cl: { type: cl[1] ? "c" : "p", name: cl[0], reg: cl[1] || "", vat: "", addr: cl[2] || "", mail: "" }, car: { model: j.model, plate: j.plate, vin: j.vin || "" }, lines: j.sv.map(function (k, i) { return { k: k, t: "", q: 1, p: sum[i] }; }) }; };
+  return [mk("P-001", "HS-4040", ["Anna Piemērs"], 2, 3, [26000]), mk("P-002", "JK-515", ["Juris Paraugs"], -1, 0, [60000]), mk("P-003", "LP-77", ["SIA Piemērs", "00000000000", "Piemēra iela 1, Rīga"], 6, 0, [2500, 14000])];
+}
+
 /* ---------- реквизиты фирмы ---------- */
 function inp(id, k, v, x) { return '<div class="fld"><label class="lb1" for="' + id + '">' + T(k) + "</label><input class=\"inp\" id=\"" + id + '" autocomplete="off" value="' + esc(v || "") + '" ' + (x || "") + "></div>"; }
 function oCo(then) {
@@ -154,7 +173,7 @@ function oInv(id) {
   A.show(esc(v.no), '<div style="margin-bottom:12px">' + pill(v) + '</div><div class="paper' + (v.st === "void" ? " off" : "") + '">' + (v.demo ? '<i class="wm">' + t("wSample") + "</i>" : "") + '<svg class="plogo" viewBox="0 0 712 204" aria-hidden="true"><use href="#logo"/></svg><h4>' + t("wInv") + " " + esc(v.no) + '</h4><div class="pg">' +
     pair("wDate", dmy(v.date)) + pair(v.pay === "bank" ? "wDue" : "wPay", v.pay === "bank" ? dmy(v.due) : t("pay_" + v.pay)) + pair("wClient", v.cl.name + (v.cl.reg ? ", " + v.cl.reg : "")) + pair("wCar", [v.car.model, v.car.plate || v.car.vin].filter(Boolean).join(", ")) + '</div><table>' +
     v.lines.map(function (x, i) { return "<tr><td>" + esc(lname(x, L)) + (x.q !== 1 ? " × " + String(x.q).replace(".", ",") : "") + "</td><td>" + fmt(r.rows[i].a, L) + "</td></tr>"; }).join("") + (v.vat ? '<tr class="s"><td>' + t("wNet") + "</td><td>" + fmt(r.net, L) + '</td></tr><tr class="s"><td>' + t("wVat") + " " + RATE + "%</td><td>" + fmt(r.vat, L) + "</td></tr>" : "") + '<tr class="t"><td>' + t("wTotal") + "</td><td>" + fmt(r.total, L) + " EUR</td></tr></table></div>" +
-    (v.st === "void" ? '<p class="muted" style="margin:12px 0">' + T("vVoidB") + "</p>" : '<div class="row2" style="margin-top:14px"><button type="button" class="btn pri" data-act="v-send" data-id="' + id + '" disabled>' + I.send + T("vSend") + '</button><button type="button" class="btn wht" data-act="v-pdf" data-id="' + id + '" disabled>' + I.down + "PDF</button></div>") +
+    (v.st === "void" ? '<p class="muted" style="margin:12px 0">' + T("vVoidB") + "</p>" : '<div class="row2" style="margin-top:14px"><button type="button" class="btn pri" data-act="v-send" data-id="' + id + '" disabled>' + I.send + T("vSend") + '</button><button type="button" class="btn wht" data-act="v-pdf" data-id="' + id + '" disabled>' + I.down + 'PDF</button></div><button type="button" class="btn wide" style="margin-top:8px" data-act="v-print" data-id="' + id + '">' + I.print + T("vPrint") + "</button>") +
     '<div class="stack" style="margin-top:8px">' + (v.st === "ok" ? '<button type="button" class="btn" data-act="v-paid" data-id="' + id + '">' + T(v.paid ? "vUnpay" : "vPay") + "</button>" : "") +
     '<div class="' + (v.st === "ok" ? "row2" : "") + '">' + (v.st !== "ok" ? "" : v.sent ? '<button type="button" class="btn bad" data-act="v-void" data-id="' + id + '">' + T("vCancel") + "</button>" : '<button type="button" class="btn" data-act="v-edit" data-id="' + id + '">' + T("edit") + "</button>") + '<button type="button" class="btn' + (v.st === "ok" ? "" : " wide") + '" data-act="v-copy" data-id="' + id + '">' + T("vCopy") + "</button></div></div>" +
     '<p class="muted" style="font-size:13px;margin-top:12px">' + T(v.sent ? "vSentB" : "vFreshB") + "</p>", { t: "v", id: id });
@@ -164,11 +183,26 @@ function oInv(id) {
 function fname(v) { return (A.tr(v.lang, "wFile") + "_" + v.no).replace(/[^A-Za-z0-9_-]+/g, "_") + ".pdf"; }
 function sent(v) { if (!v.sent) { v.sent = Date.now(); A.save(); oInvKeep(v.id); } }
 function oInvKeep(id) { setTimeout(function () { if (A.sheet() && A.sheet().id === id) { A.render(); oInv(id); } }, 700); }
-function down(v) { var u = URL.createObjectURL(ready.blob), a = document.createElement("a"); a.href = u; a.download = fname(v); document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); A.toast(T("vSaved")); sent(v); }
+function save2(b, n) { var u = URL.createObjectURL(b), a = document.createElement("a"); a.href = u; a.download = n; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); }
+function down(v) { save2(ready.blob, fname(v)); A.toast(T("vSaved")); sent(v); }
 function send(v) {
   var file; try { file = new File([ready.blob], fname(v), { type: "application/pdf" }); } catch (e) {}
   if (!file || !navigator.canShare || !navigator.canShare({ files: [file] })) return down(v);
   navigator.share({ files: [file], title: v.no }).then(function () { sent(v); }).catch(function (e) { if (e && e.name !== "AbortError") down(v); });
+}
+
+/* ---------- печать: лист A4 собирается в самой странице ---------- */
+function print(v) {
+  var L = v.lang, t = function (k) { return esc(A.tr(L, k)); }, c = v.co || co(), r = calc(v), p = document.getElementById("print"), old = document.title;
+  if (!p) { p = document.createElement("div"); p.id = "print"; document.body.appendChild(p); }
+  var pt = function (h, n, l) { return "<div><small>" + t(h) + "</small><b>" + esc(n) + "</b>" + l.filter(Boolean).map(function (x) { return "<p>" + esc(x) + "</p>"; }).join("") + "</div>"; }, tr = function (k) { return A.tr(L, k) + " "; };
+  p.innerHTML = (v.demo ? '<i class="wm">' + t("wSample") + "</i>" : "") + '<header><svg viewBox="0 0 712 204"><use href="#logo"/></svg><div><h1>' + t("wInv") + "</h1><b>" + esc(v.no) + '</b></div></header><div class="p4">' + [["wDate", dmy(v.date)], ["wServ", dmy(v.serv)], v.pay === "bank" ? ["wDue", dmy(v.due)] : ["wPaidOn", dmy(v.paid || v.date)], ["wPay", A.tr(L, "pay_" + v.pay)]].map(function (x) { return "<div><small>" + t(x[0]) + "</small><b>" + esc(x[1]) + "</b></div>"; }).join("") + '</div><div class="p2">' + pt("wSeller", c.name, [tr("wReg") + c.reg, c.vatNo && v.vat ? tr("wVatNo") + c.vatNo : "", c.addr, [c.phone, c.mail].filter(Boolean).join(", ")]) + pt("wClient", v.cl.name, [v.cl.reg ? tr("wReg") + v.cl.reg : "", v.cl.vat ? tr("wVatNo") + v.cl.vat : "", v.cl.addr, v.cl.mail]) + "</div>" +
+    (v.car.model || v.car.plate || v.car.vin ? '<p class="pc"><small>' + t("wCar") + "</small><b>" + [v.car.model, v.car.plate, v.car.vin ? "VIN " + v.car.vin : ""].filter(Boolean).map(esc).join(" · ") + "</b></p>" : "") +
+    "<table><thead><tr><th>Nr.</th><th>" + t("wWhat") + "</th><th>" + t("wQty") + "</th><th>" + t(v.vat ? "wUnitN" : "wUnit") + "</th><th>" + t(v.vat ? "wSumN" : "wSum") + "</th></tr></thead><tbody>" + v.lines.map(function (x, i) { return "<tr><td>" + (i + 1) + "</td><td>" + esc(lname(x, L)) + "</td><td>" + String(x.q).replace(".", L === "en" ? "." : ",") + "</td><td>" + fmt(r.rows[i].u, L) + "</td><td>" + fmt(r.rows[i].a, L) + "</td></tr>"; }).join("") + '</tbody></table><div class="pt">' + (v.vat ? "<p><span>" + t("wNet") + "</span><span>" + fmt(r.net, L) + "</span></p><p><span>" + t("wVat") + " " + RATE + "%</span><span>" + fmt(r.vat, L) + "</span></p>" : "") + '<p class="big"><span>' + t(v.pay === "bank" && !v.paid ? "wTotal" : "wPaidSum") + "</span><span>" + fmt(r.total, L) + " EUR</span></p></div>" +
+    (L === "lv" && words(r.total) ? "<p class=\"g\">" + t("wWords") + " " + words(r.total) + "</p>" : "") + (v.vat ? "" : '<p class="g">' + t("wNoVat") + "</p>") + (v.pay === "bank" ? '<div class="pb"><b>' + t("wBankT") + "</b>" + [["wTo", c.name], ["wBank", [c.bank, c.swift].filter(Boolean).join(", ")], ["wIban", iban4(c.iban)], ["wRef", tr("wInv") + v.no]].filter(function (x) { return x[1]; }).map(function (x) { return "<p><small>" + t(x[0]) + "</small><span>" + esc(x[1]) + "</span></p>"; }).join("") + "</div>" : "") + (v.note ? "<p>" + esc(v.note) + "</p>" : "") + '<footer>' + t("wFoot") + "</footer>";
+  document.title = fname(v).replace(".pdf", "");
+  var end = function () { removeEventListener("afterprint", end); document.title = old; sent(v); }; addEventListener("afterprint", end);
+  setTimeout(function () { window.print(); }, 60);
 }
 
 /* ---------- PDF ---------- */
@@ -177,13 +211,13 @@ function b64(buf) { var b = new Uint8Array(buf), s = ""; for (var i = 0; i < b.l
 function load() {
   if (kit) return kit;
   var g = function (u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r; }); };
-  kit = Promise.all([new Promise(function (ok, no) { if (window.jspdf) return ok(); var s = document.createElement("script"); s.src = "pdf/jspdf.min.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); }), g("pdf/r.ttf").then(function (r) { return r.arrayBuffer(); }), g("pdf/b.ttf").then(function (r) { return r.arrayBuffer(); }), g("pdf/logo.json").then(function (r) { return r.json(); })])
+  kit = Promise.all([new Promise(function (ok, no) { if (window.jspdf) return ok(); var s = document.createElement("script"); s.src = A.root + "pdf/jspdf.min.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); }), g(A.root + "pdf/r.ttf").then(function (r) { return r.arrayBuffer(); }), g(A.root + "pdf/b.ttf").then(function (r) { return r.arrayBuffer(); }), g(A.root + "pdf/logo.json").then(function (r) { return r.json(); })])
     .then(function (x) { return { r: b64(x[1]), b: b64(x[2]), logo: x[3] }; });
   kit.catch(function () { kit = null; }); return kit;
 }
 function pdf(v) {
   return load().then(function (k) {
-    var L = v.lang, t = function (x) { return A.tr(L, x); }, c = v.co, r = calc(v), d = new window.jspdf.jsPDF({ unit: "mm", format: "a4", compress: true }), M = 18, R = 192, y;
+    var L = v.lang, t = function (x) { return A.tr(L, x); }, c = v.co || co(), r = calc(v), d = new window.jspdf.jsPDF({ unit: "mm", format: "a4", compress: true }), M = 18, R = 192, y;
     d.addFileToVFS("r.ttf", k.r); d.addFont("r.ttf", "M", "normal"); d.addFileToVFS("b.ttf", k.b); d.addFont("b.ttf", "M", "bold");
     d.setProperties({ title: t("wInv") + " " + v.no, author: c.name, creator: "Elite Detailing Time Manager" });
     var tx = function (s, x, yy, o) { o = o || {}; d.setFont("M", o.b ? "bold" : "normal"); d.setFontSize(o.s || 9.5); d.setTextColor(o.c || "#16181B"); d.text(String(s), x, yy, { align: o.a || "left" }); };
@@ -228,8 +262,9 @@ var act = {
   "v-paid": function (d) { var v = get(d.id); if (!v || !A.boss()) return; v.paid = v.paid ? "" : iso(Date.now()); A.save(); A.render(); oInv(v.id); },
   "v-void": function (d) { var v = get(d.id); if (!v || !A.boss()) return; A.F(null); A.show(T("vCancel"), '<p style="margin-bottom:16px">' + T("vCancelB") + '</p><div class="row2"><button type="button" class="btn" data-act="v-open" data-id="' + v.id + '">' + T("keepIt") + '</button><button type="button" class="btn bad" data-act="v-void2" data-id="' + v.id + '">' + T("vCancel") + "</button></div>"); },
   "v-void2": function (d) { var v = get(d.id); if (!v || !A.boss()) return; v.st = "void"; A.save(); A.render(); oInv(v.id); },
+  "v-print": function (d) { var v = get(d.id); if (v && A.boss() && v.st === "ok") print(v); }, "v-csv": function () { if (A.boss()) csv(); },
   "v-pdf": function (d) { var v = get(d.id); if (v && ready && ready.id === v.id) down(v); }, "v-send": function (d) { var v = get(d.id); if (v && ready && ready.id === v.id) send(v); }
 };
 document.addEventListener("input", function (e) { if (e.target.closest && e.target.closest("#v-lines")) total(); });
-return { act: act, view: view, inJob: inJob, words: words, calc: calc, ibanOk: ibanOk };
+return { desk: desk, sums: sums, eur: eur, samples: samples, late: function () { return all().filter(late); }, act: act, view: view, inJob: inJob, words: words, calc: calc, ibanOk: ibanOk };
 };

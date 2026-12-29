@@ -9,6 +9,7 @@ var PRESETS = [{ id: "pre", h: 12, s: ["wash", "polish", "interior", "engine"] }
 var R_EXT = ["dirt", "scratch", "client", "hidden", "mats", "other"];
 var R_PAUSE = ["lunch", "shift", "part", "urgent", "other"];
 var R_CANCEL = ["mistake", "refused", "dup", "other"];
+var DESK = !!window.DESK, ROOT = DESK ? "../" : "";
 var LANGS = [["lv", "Latviešu"], ["ru", "Русский"], ["en", "English"]], lang = "lv";
 function T(k) { var v = LANG[lang][k]; if (v === undefined) return k; for (var i = 1; i < arguments.length; i++) v = v.split("{" + (i - 1) + "}").join(arguments[i]); return v; }
 function tx(v) { return v && v.charAt(0) === "#" && LANG[lang][v.slice(1)] ? T(v.slice(1)) : v; }
@@ -116,18 +117,26 @@ function seed() {
   var C = mk({ plate: "", vin: "JTMTEST0000001120", model: "Toyota RAV4", sv: PRESETS[0].s.slice(), who: ["u6"], plan: 720, startAt: m(155), pauses: [{ from: m(25), to: 0, why: "part", by: "u6" }], in: ["art:#A8453F"], demo: 1 });
   C.steps[0].by = "u6"; C.steps[0].at = m(100);
   var E = mk({ plate: "HT-208", model: "Škoda Octavia", sv: ["wash", "engine"], who: ["u2"], plan: 120, startAt: m(134), in: ["art:#C9CED3"], demo: 1 });
-  jobs.push(A, B, C, E);
+  var F1 = mk({ plate: "JS-7710", model: "VW Golf", sv: ["repair"], who: ["u3"], plan: 300, startAt: m(95), in: ["art:1"], demo: 1 });
+  var G = mk({ plate: "MU-36", model: "Audi A4", sv: ["polish", "ceramic"], who: ["u7", "u4"], plan: 600, startAt: m(210), pauses: [{ from: m(80), to: m(45), why: "lunch", by: "u7" }], in: ["art:1"], demo: 1 });
+  var K = mk({ plate: "EV-2310", model: "Peugeot 308", sv: ["wash"], who: ["u4"], plan: 120, startAt: m(330), endAt: m(225), endBy: "u4", st: "done", in: ["art:1"], out: ["art:1"], demo: 1 });
+  K.steps.forEach(function (s) { s.by = "u4"; s.at = K.endAt; });
+  jobs.push(A, B, C, E, F1, G, K);
   [["GG-1903", "Audi Q5", ["polish"], "u3", 480, [1, 17], 505, "#2F6B57", [30, "scratch"]],
    ["LP-77", "Kia Sportage", ["wash", "interior"], "u5", 360, [1, 14.5], 318, "#B88A3A"],
    ["NB-3301", "Ford Focus", ["wash"], "u4", 120, [2, 11], 118, "#54616D"],
    ["JK-515", "Mazda CX-5", ["ceramic"], "u2", 480, [3, 17.5], 568, "#7E2F38", [60, "mats"]],
-   ["HS-4040", "VW Passat", ["polish"], "u1", 480, [4, 16], 441, "#39424B"]].forEach(function (x) {
+   ["HS-4040", "VW Passat", ["polish"], "u1", 480, [4, 16], 441, "#39424B"],
+   ["KR-118", "Hyundai Tucson", ["wash", "polish"], "u7", 480, [1, 16.5], 462, "1"], ["LN-2405", "Opel Astra", ["interior"], "u6", 360, [1, 15], 352, "1"], ["ME-90", "Volvo V60", ["ceramic"], "u1", 600, [1, 18], 585, "1"], ["HR-671", "Toyota Corolla", ["wash", "engine"], "u4", 120, [1, 12], 112, "1"],
+   ["KV-3322", "Škoda Kodiaq", ["polish"], "u6", 480, [2, 17], 471, "1"], ["GE-14", "BMW 320", ["interior"], "u5", 360, [2, 16], 341, "1"], ["LU-808", "Nissan Qashqai", ["repair"], "u3", 240, [2, 13], 236, "1"],
+   ["FS-5120", "Renault Megane", ["wash", "interior"], "u7", 420, [3, 16], 425, "1"], ["JZ-77", "Mercedes C 220", ["polish"], "u6", 540, [3, 18], 528, "1"],
+   ["HB-942", "Honda CR-V", ["interior"], "u5", 360, [4, 15], 349, "1"], ["GO-365", "Kia Ceed", ["wash"], "u4", 120, [4, 11], 121, "1"], ["LM-2001", "Audi A3", ["polish"], "u3", 480, [4, 17], 474, "1"]].forEach(function (x) {
     var end = workday(n, x[5][0]) + x[5][1] * H, st = end - x[6] * MIN;
     var j = mk({ plate: x[0], model: x[1], sv: x[2], who: [x[3]], plan: x[4], startAt: st, endAt: end, endBy: x[3], st: "done", in: ["art:" + x[7]], out: ["art:" + x[7] + ":1"], demo: 1,
       ext: x[8] ? [{ id: uid(), min: x[8][0], why: x[8][1], note: "", by: x[3], at: end - 90 * MIN, ph: [], st: "ok", dBy: B0, dAt: end - 80 * MIN }] : [] });
     j.steps.forEach(function (s) { s.by = x[3]; s.at = end; }); jobs.push(j);
   });
-  return { v: 2, users: JSON.parse(JSON.stringify(USERS0)), jobs: jobs, notes: [{ id: uid(), to: [B0], k: "n_ask", a: { ext: 60, who: "u5", why: "dirt" }, job: B.id, at: m(12), read: [] }] };
+  return { v: 2, users: JSON.parse(JSON.stringify(USERS0)), jobs: jobs, inv: INV.samples(jobs), notes: [{ id: uid(), to: [B0], k: "n_ask", a: { ext: 60, who: "u5", why: "dirt" }, job: B.id, at: m(12), read: [] }] };
 }
 function save() { if (!ls(KEY, JSON.stringify(S.D))) toast(T("full")); }
 /* на телефонах, где приложение уже открывали: новый список команды, свои правки не трогаем */
@@ -164,7 +173,7 @@ function noteText(n) {
 }
 function system(t, b, id) {
   if (!("Notification" in window) || Notification.permission !== "granted" || !navigator.serviceWorker) return;
-  navigator.serviceWorker.ready.then(function (r) { return r.showNotification(t, { body: b, icon: "icon-192.png", tag: "elite-" + (id || "test"), renotify: true, data: { job: id || "" } }); }).catch(function () {});
+  navigator.serviceWorker.ready.then(function (r) { return r.showNotification(t, { body: b, icon: ROOT + "icon-192.png", tag: "elite-" + (id || "test"), renotify: true, data: { job: id || "" } }); }).catch(function () {});
 }
 function watch() {
   if (!S.D) return;
@@ -198,6 +207,8 @@ var I = {
   ceramic: ic('<path d="M12 3l7.500 2.800v5.700c0 4.600-3.200 7.900-7.500 9.500-4.300-1.600-7.500-4.900-7.500-9.500V5.800z"/><path d="M8.800 12l2.300 2.300 4.300-4.500"/>'),
   repair: ic('<rect x="4" y="3.500" width="13" height="5.500" rx="1.500"/><path d="M17 6.250h2.500v5.250H12v3"/><rect x="10.400" y="14.500" width="3.200" height="6" rx="1"/>'),
   engine: ic('<path d="M7 8.500h6.500l2 2H18V9h2.500v8H18v-1.500h-2.500l-2 2.500H9l-2.500-2.500H4v-5h1.500z"/><path d="M10 8.500V5.500M7.500 5.500h5"/>'),
+  home: ic('<rect x="3.500" y="3.500" width="7" height="8" rx="1.500"/><rect x="13.500" y="3.500" width="7" height="5" rx="1.500"/><rect x="13.500" y="11.500" width="7" height="9" rx="1.500"/><rect x="3.500" y="14.500" width="7" height="6" rx="1.500"/>'),
+  print: ic('<path d="M7 8V3.500h10V8M7 17H4.500a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h15a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H17"/><path d="M7 14h10v6.500H7z"/>'),
   inv: ic('<path d="M6 3h9l4 4v14l-2.500-1.500L14 21l-2-1.500L10 21l-2.500-1.500L5 21V4a1 1 0 0 1 1-1z"/><path d="M9 9h4M9 13h6"/>'),
   send: ic('<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>'),
   down: ic('<path d="M12 4v11M7.500 11 12 15.500 16.500 11M5 20h14"/>'),
@@ -251,11 +262,23 @@ function isMine(j) { return j.who.indexOf(S.me) >= 0; }
 
 /* ---------- экраны ---------- */
 function vLogin(err) {
-  document.title = "Elite Detailing · Time Manager";
-  $("#app").innerHTML = '<form class="login" id="login"><div class="hero">' + I.logo + "<span>Time Manager</span></div>" +
-    '<div><span class="lb1">' + T("who") + '</span><div class="chips">' + staff().map(function (u) { return '<button type="button" class="chip" data-act="who" data-v="' + u.id + '" aria-pressed="' + (pick === u.id) + '">' + esc(u.n) + "<small>" + (u.boss ? T("boss") + ", " : "") + "PIN " + u.p + "</small></button>"; }).join("") + "</div></div>" +
-    '<div><label class="lb1" for="pin">PIN</label><input class="inp pin" id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><div class="err" id="lerr">' + esc(err || "") + '</div><button class="btn pri xl" type="submit">' + T("enter") + '</button></div>' + install() +
+  if (DESK) pick = bossId();
+  if (!DESK) document.title = "Elite Detailing · Time Manager";
+  $("#app").innerHTML = '<form class="login" id="login"><div class="hero">' + I.logo + "<span>" + (DESK ? T("dkName") : "Time Manager") + "</span></div>" + installCard() +
+    '<div><span class="lb1">' + T("who") + '</span><div class="chips">' + staff().filter(function (u) { return !DESK || u.boss; }).map(function (u) { return '<button type="button" class="chip" data-act="who" data-v="' + u.id + '" aria-pressed="' + (pick === u.id) + '">' + esc(u.n) + "<small>" + (u.boss ? T("boss") + ", " : "") + "PIN " + u.p + "</small></button>"; }).join("") + "</div></div>" +
+    '<div><label class="lb1" for="pin">PIN</label><input class="inp pin" id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><div class="err" id="lerr">' + esc(err || "") + '</div><button class="btn pri xl" type="submit">' + T("enter") + '</button></div>' +
     '<div class="hint"><b>' + T("testT") + "</b> " + T("testB") + "</div></form>";
+}
+/* кнопка установки: видна, пока приложение не установили или не нажали «не сейчас» */
+function standalone() { return matchMedia("(display-mode: standalone)").matches || navigator.standalone; }
+function phone() { return /android|iphone|ipad|mobile/i.test(navigator.userAgent); }
+function installCard() {
+  if (standalone() || ls("elite.inst" + (DESK ? "d" : "")) || (!phone() && !installEvt)) return "";
+  return '<div class="inst"><img src="' + ROOT + 'icon-192.png" alt="" width="54" height="54"><div><b>' + T(phone() ? "inT" : "inTd") + "</b><p>" + T("inB") + '</p></div><button type="button" class="x" data-act="in-no" aria-label="' + T("inNo") + '">×</button><button type="button" class="btn pri" data-act="install">' + I.down + T("inGo") + "</button></div>";
+}
+function installHelp() {
+  var ios = /iphone|ipad/i.test(navigator.userAgent), li = T(ios ? "inIos" : "inAnd").split("|");
+  show(T("inT"), '<ol class="ins">' + li.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol>" + '<button type="button" class="btn wide" data-act="close">' + T("close") + "</button>", { t: "inst" });
 }
 function install() {
   if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) return "";
@@ -267,7 +290,7 @@ function vJobs() {
   var a = active(), t = Date.now(), over = a.filter(function (j) { return kind(j, t) === "bad"; }).length, rq = a.filter(pend).length, pz = a.filter(openPause).length;
   var list = !boss() && S.mine ? a.filter(isMine) : a;
   var d = new Date();
-  var h = '<p class="date">' + T("ld", T("WD")[d.getDay()], d.getDate(), T("MO")[d.getMonth()]) + '</p><h1 class="title">' + T("inWork") + "</h1>";
+  var h = installCard() + '<p class="date">' + T("ld", T("WD")[d.getDay()], d.getDate(), T("MO")[d.getMonth()]) + '</p><h1 class="title">' + T("inWork") + "</h1>";
   h += '<div class="stats"><div class="stat"><b>' + a.length + "</b><span>" + (pz ? T("totalPause", pz) : T("total")) + '</span></div><div class="stat"><b class="' + (rq ? "c-warn" : "") + '">' + rq + '</b><span>' + T("askTime") + '</span></div><div class="stat"><b class="' + (over ? "c-bad" : "") + '">' + over + "</b><span>" + T("overdue") + "</span></div></div>";
   h += '<button type="button" class="btn pri xl" data-act="new">' + I.cam + T("accept") + "</button>";
   if (!boss()) h += seg("mine", [["1", T("mine")], ["0", T("all")]], S.mine ? "1" : "0");
@@ -299,10 +322,10 @@ function vRep() {
   var tile = function (a, b, c, e) { return '<div class="tile"><span>' + T(a) + '</span><b class="' + c + '">' + b + "</b><em>" + e + "</em></div>"; };
   h += '<div class="tiles">' + tile("tDone", n, "", T("tCanc", l.length - n)) + tile("tOk", n ? Math.round((c.early + c.ok) / n * 100) + "%" : "–", "c-ok", T("of", c.early + c.ok, n)) + tile("tLate", c.late, c.late ? "c-bad" : "", T("tLateB")) + tile("tExt", dur(xm * MIN), xm ? "c-warn" : "", T("tExtB", xn, den)) + "</div>";
   var w = Object.keys(by).sort(function (a, b) { return by[b].n - by[a].n; });
-  if (w.length) h += '<h2 class="h2">' + T("byWorker") + '</h2><div class="tbl"><table><thead><tr>' + ["thW", "thN", "thL", "thX", "thD"].map(function (k) { return "<th>" + T(k) + "</th>"; }).join("") + "</tr></thead><tbody>" + w.map(function (k) { var o = by[k], v = o.d / o.n; return "<tr><td>" + esc(un(k)) + "</td><td>" + o.n + "</td><td" + (o.l ? ' class="c-bad"' : "") + ">" + o.l + "</td><td>" + dur(o.x * MIN) + '</td><td class="' + (v > TOL * MIN ? "c-bad" : v < -TOL * MIN ? "c-ok" : "") + '">' + (Math.abs(v) < MIN ? "0" : (v > 0 ? "+" : "−") + dur(v)) + "</td></tr>"; }).join("") + '</tbody></table></div><p class="muted" style="font-size:13px;margin-top:8px">' + T("repNote") + "</p>";
+  if (w.length) h += '<section class="rs"><h2 class="h2">' + T("byWorker") + '</h2><div class="tbl"><table><thead><tr>' + ["thW", "thN", "thL", "thX", "thD"].map(function (k) { return "<th>" + T(k) + "</th>"; }).join("") + "</tr></thead><tbody>" + w.map(function (k) { var o = by[k], v = o.d / o.n; return "<tr><td>" + esc(un(k)) + "</td><td>" + o.n + "</td><td" + (o.l ? ' class="c-bad"' : "") + ">" + o.l + "</td><td>" + dur(o.x * MIN) + '</td><td class="' + (v > TOL * MIN ? "c-bad" : v < -TOL * MIN ? "c-ok" : "") + '">' + (Math.abs(v) < MIN ? "0" : (v > 0 ? "+" : "−") + dur(v)) + "</td></tr>"; }).join("") + '</tbody></table></div><p class="muted" style="font-size:13px;margin-top:8px">' + T("repNote") + "</p></section>";
   var r = Object.keys(why).sort(function (a, b) { return why[b].m - why[a].m; });
-  if (r.length) h += '<h2 class="h2">' + T("whyExt") + '</h2><div class="panel">' + r.map(function (k) { return '<div class="hb"><div><span>' + T(k) + '</span><span class="muted">' + dur(why[k].m * MIN) + '</span></div><div class="bar"><i style="background:var(--warn);width:' + why[k].m / why[r[0]].m * 100 + '%"></i></div></div>'; }).join("") + "</div>";
-  return h + '<h2 class="h2">' + T("journal") + "</h2>" + (l.length ? '<div class="rows">' + l.map(rowDone).join("") + "</div>" : '<div class="empty">' + T("emptyRep") + "</div>");
+  if (r.length) h += '<section class="rs"><h2 class="h2">' + T("whyExt") + '</h2><div class="panel">' + r.map(function (k) { return '<div class="hb"><div><span>' + T(k) + '</span><span class="muted">' + dur(why[k].m * MIN) + '</span></div><div class="bar"><i style="background:var(--warn);width:' + why[k].m / why[r[0]].m * 100 + '%"></i></div></div>'; }).join("") + "</div></section>";
+  return h + '<section class="rs wide"><h2 class="h2">' + T("journal") + "</h2>" + (l.length ? '<div class="rows">' + l.map(rowDone).join("") + "</div>" : '<div class="empty">' + T("emptyRep") + "</div>") + "</section>";
 }
 function vMe() {
   var p = "Notification" in window ? Notification.permission : "none";
@@ -316,8 +339,10 @@ function vMe() {
 }
 function render() {
   document.documentElement.lang = lang;
-  if (!S.me) return vLogin();
+  if (!S.me) { document.body.classList.remove("desk"); return vLogin(); }
   var y = scrollY;
+  var dk = DK.on(); document.body.classList.toggle("desk", dk);
+  if (dk) { $("#app").innerHTML = DK.render(); scrollTo(0, y); return tick(); }
   $("#app").innerHTML = '<div class="wrap">' + head() + "<main>" + ({ jobs: vJobs, done: vDone, team: vTeam, rep: vRep, me: vMe, inv: INV.view }[boss() || (S.tab !== "inv" && S.tab !== "rep" && S.tab !== "team") ? S.tab : "jobs"] || vJobs)() + "</main></div>" + nav();
   scrollTo(0, y); tick();
 }
@@ -527,11 +552,16 @@ var DO = {
   },
   "n-on": function () { Notification.requestPermission().then(function (p) { render(); if (p === "granted") system(T("pushHi"), "Elite Detailing · Time Manager"); }); },
   "n-test": function () { system(T("n_30", "Volvo XC60", "30 " + T("min")), T("pushTry")); },
-  install: function () { if (!installEvt) return; installEvt.prompt(); installEvt.userChoice.then(function () { installEvt = null; render(); }); }
+  "in-no": function () { ls("elite.inst" + (DESK ? "d" : ""), "1"); render(); },
+  install: function () {
+    if (!installEvt) return installHelp();
+    var e = installEvt; e.prompt(); e.userChoice.then(function (c) { installEvt = null; if (c && c.outcome === "accepted") ls("elite.inst" + (DESK ? "d" : ""), "1"); render(); });
+  }
 };
-var INV = window.EliteInvoice({ S: S, T: T, esc: esc, val: val, I: I, fld: fld, chips: chips, foot: foot, show: show, close: close, save: save, toast: toast, err: err, uid: uid, name: name, job: job, boss: boss, vinOk: vinOk, langs: LANGS,
+var INV = window.EliteInvoice({ S: S, T: T, esc: esc, val: val, I: I, fld: fld, chips: chips, foot: foot, show: show, close: close, save: save, toast: toast, err: err, uid: uid, root: ROOT, name: name, job: job, boss: boss, vinOk: vinOk, langs: LANGS,
   render: function () { render(); }, lang: function () { return lang; }, sheet: function () { return sheet; }, tr: function (l, k) { return LANG[l][k] || k; }, F: function (x) { if (x !== undefined) F = x; return F; } });
-Object.keys(INV.act).forEach(function (k) { DO[k] = INV.act[k]; });
+var DK = window.EliteDesk({ S: S, T: T, esc: esc, I: I, INV: INV, boss: boss, un: un, names: names, sv: sv, name: name, masters: masters, active: active, finished: finished, kind: kind, pend: pend, openPause: openPause, left: left, due: due, total: total, worked: worked, result: result, resText: resText, resPill: resPill, dur: dur, when: when, hm: hm, sod: sod, plate: plate, ident: ident, thumb: thumb, reqBox: reqBox, unread: unread, mineNotes: mineNotes, noteText: noteText, vMe: vMe, vRep: vRep, tick: tick, render: function () { render(); } });
+Object.keys(INV.act).forEach(function (k) { DO[k] = INV.act[k]; }); Object.keys(DK.act).forEach(function (k) { DO[k] = DK.act[k]; });
 var NEED = { pause: 1, extend: 1, finish: 1, edit: 1, cancel: 1, resume: 1, step: 1, "approve": 2, deny: 2, reopen: 2 };
 document.addEventListener("click", function (ev) {
   var el = ev.target.closest("[data-act]"); if (!el || el.disabled) return;
@@ -553,24 +583,25 @@ function login() {
   if (!pick) { $("#lerr").textContent = T("pickWho"); return; }
   var u = user(pick);
   if (!u || val("#pin") !== u.p) { $("#lerr").textContent = T("badPin"); $("#pin").value = ""; return; }
-  S.me = pick; S.tab = "jobs"; ls("elite.me", S.me); if (document.activeElement) document.activeElement.blur(); render(); scrollTo(0, 0);
+  S.me = pick; S.tab = DK.on() ? "home" : "jobs"; ls("elite.me", S.me); if (document.activeElement) document.activeElement.blur(); render(); scrollTo(0, 0);
 }
 
 /* ---------- запуск ---------- */
-addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); installEvt = e; if (!S.me) { var pv = val("#pin"); vLogin(); $("#pin").value = pv; } else if (S.tab === "me") render(); });
-addEventListener("appinstalled", function () { installEvt = null; if (!sheet) render(); });
+addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); if (!S.D) { installEvt = e; return; } installEvt = e; if (sheet && sheet.t === "inst") { close(); } if (!S.me) { var pv = val("#pin"); vLogin(); $("#pin").value = pv; } else if (!sheet && (S.tab === "me" || S.tab === "jobs")) render(); });
+addEventListener("appinstalled", function () { installEvt = null; ls("elite.inst" + (DESK ? "d" : ""), "1"); if (!sheet) render(); });
 addEventListener("storage", function (e) { if (e.key === KEY && !sheet) { S.D = load() || S.D; render(); } });
 document.addEventListener("visibilitychange", function () { if (!document.hidden && S.D) { watch(); tick(); } });
 setInterval(function () { if (S.D && S.me) tick(); }, 1000);
 setInterval(watch, 15000);
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js").catch(function () {});
+  navigator.serviceWorker.register(ROOT + "sw.js").catch(function () {});
   navigator.serviceWorker.addEventListener("message", function (e) { if (e.data && e.data.job && S.me) oDet(e.data.job); });
 }
 var sl = ls("elite.lang"); if (LANG[sl]) lang = sl;
 openDb().then(function () {
   S.D = load(); if (!S.D) S.D = seed(); save();
-  var me = ls("elite.me"); if (me && user(me) && !user(me).off) S.me = me;
+  var me = ls("elite.me"); if (me && user(me) && !user(me).off && (!DESK || user(me).boss)) S.me = me;
+  if (DK.on()) S.tab = "home";
   render(); watch();
   var q = new URLSearchParams(location.search).get("job"); if (q) { history.replaceState(null, "", "./"); if (S.me && job(q)) oDet(q); }
 });
