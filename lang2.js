@@ -1,6 +1,9 @@
 /* Тексты второй части: клиенты, цены, акты, табель, выписки, требования закона. Строка: ключ | lv | ru | en */
 (function () {
 var X = `
+dialT|laika|времени|of time
+dialL|Izmantots {0} atvēlētā laika|Использовано {0} отведённого времени|{0} of the allotted time used
+stgAll|Visi posmi pabeigti|Все этапы готовы|All steps done
 clients|Klienti|Клиенты|Clients
 prices|Cenas|Цены|Prices
 hours|Darba laiks|Рабочее время|Working hours

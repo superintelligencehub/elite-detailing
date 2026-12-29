@@ -57,10 +57,21 @@ function shrink(file) {
 }
 /* нет своего фото — спокойная плитка с камерой (в примерах) или значок вида работы (в списках) */
 function pic(ref) { return PH[ref] ? '<img src="' + esc(PH[ref]) + '" alt="' + T("photo") + '">' : '<span class="noimg">' + I.cam + "</span>"; }
-function thumb(j, ref) {
-  if (PH[ref]) return pic(ref);
-  var k = ["film", "ceramic", "polish", "interior", "repair", "care", "engine", "wash"].filter(function (x) { return j.sv.indexOf(x) >= 0; })[0] || "wash";
-  return '<span class="noimg job">' + I[k] + "</span>";
+/* хронограф: риски — потраченное время, красная зона — последние 30 минут срока, в центре процент */
+var DN = 45;
+function ticks(a, b) {
+  for (var i = a, d = ""; i < b; i++) { var g = (135 + 270 * i / (DN - 1)) * Math.PI / 180, c = Math.cos(g), n = Math.sin(g), m = i % 11 ? 40 : 37; d += "M" + (50 + m * c).toFixed(1) + " " + (50 + m * n).toFixed(1) + "L" + (50 + 48 * c).toFixed(1) + " " + (50 + 48 * n).toFixed(1); }
+  return d;
+}
+function dial(j, big) {
+  var t = Date.now(), done = j.st !== "active", p = worked(j, t) / total(j), n = Math.max(1, Math.min(DN, Math.round(p * DN))), z = done ? DN : Math.max(0, Math.floor(DN * (1 - 30 * MIN / total(j)))), off = j.st === "cancel", pc = off ? "–" : Math.min(999, Math.round(p * 100)) + "%";
+  var k = off ? "none" : done ? ({ early: "ok", late: "bad", ok: "none" })[result(j).k] : kind(j, t);
+  return '<svg class="dial d-' + k + (big ? " xl" : "") + '" viewBox="0 0 100 100" role="img" aria-label="' + (off ? T("cancelled") : T("dialL", pc)) + '" data-n="' + n + '"><path d="' + ticks(0, z) + '"/><path class="rz" d="' + ticks(z, DN) + '"/><path class="lit" d="' + (off ? "" : ticks(0, n)) + '"/><text class="pc' + (p >= .995 && !off ? " w" : "") + '" x="50" y="' + (big ? 58 : 60) + '">' + pc + "</text>" + (big ? '<text class="pl" x="50" y="89">' + T("dialT") + "</text>" : "") + "</svg>";
+}
+/* этапы: сколько готово и какой идёт сейчас */
+function stages(j) {
+  var n = j.steps.filter(function (s) { return s.at; }).length, c = j.steps.filter(function (s) { return !s.at; })[0];
+  return '<div class="stg"><div>' + j.steps.map(function (s) { return "<i" + (s.at ? ' class="on"' : s === c ? ' class="cur"' : "") + "></i>"; }).join("") + "</div><p><b>" + (c ? T(c.t) : T("stgAll")) + "</b><span>" + T("stepsP", n, j.steps.length) + "</span></p></div>";
 }
 function phBtn(r) { return PH[r] ? '<button type="button" class="th" data-act="zoom" data-ref="' + esc(r) + '" aria-label="' + T("openPhoto") + '">' + pic(r) + "</button>" : '<span class="th">' + pic(r) + "</span>"; }
 
@@ -202,19 +213,11 @@ var I = {
   me: ic('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/>'),
   cam: ic('<path d="M4 8h3l2-3h6l2 3h3v11H4Z"/><circle cx="12" cy="13" r="3.500"/>'),
   gal: ic('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/>'),
-  wash: ic('<path d="M12 3.500S6 9.700 6 14a6 6 0 0 0 12 0c0-4.300-6-10.500-6-10.500z"/><path d="M9.300 14.300A2.800 2.800 0 0 0 12 17"/>'),
-  polish: ic('<path d="M10.500 4l2 5.500L18 11.500l-5.500 2-2 5.500-2-5.500L3 11.500l5.500-2z"/><path d="M18.500 3.500v4M16.500 5.500h4M19 16.500v3M17.500 18h3"/>'),
-  interior: ic('<path d="M7.600 3.500h2.300c.800 0 1.400.500 1.500 1.300L12.500 13H8.300L6.300 5.200c-.200-.900.400-1.700 1.300-1.700z"/><path d="M8.300 13l.900 3.500h7.600a1.750 1.750 0 0 0 0-3.500h-4.300M10 16.500v4M16 16.500v4"/>'),
-  ceramic: ic('<path d="M12 3l7.500 2.800v5.700c0 4.600-3.200 7.900-7.500 9.500-4.300-1.600-7.500-4.900-7.500-9.500V5.800z"/><path d="M8.800 12l2.300 2.300 4.300-4.500"/>'),
-  film: ic('<path d="M4 6.500C4 5.100 5.300 4 7 4s3 1.100 3 2.500V20c-3.500 0-6-1.500-6-3z"/><path d="M7 4h11a2 2 0 0 1 2 2v9.500c0 1-.8 1.800-1.800 1.800H10"/><path d="M14 8.500h3M14 12h3"/>'),
-  care: ic('<path d="M9 9.500h6V20a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/><path d="M10 9.500V6.500h4v3M10 6.500V4h5l2 1.500"/><path d="M20 4.500h.01M20 8h.01M9 14h6"/>'),
   clients: ic('<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500a7.500 7.500 0 0 1 15 0"/>'),
   prices: ic('<path d="M3.500 12.500V4.500a1 1 0 0 1 1-1h8l8 8a1.400 1.400 0 0 1 0 2l-7 7a1.400 1.400 0 0 1-2 0z"/><circle cx="8" cy="8" r="1.300"/>'),
   hours: ic('<rect x="3.500" y="5" width="17" height="15.500" rx="2"/><path d="M3.500 9.500h17M8 3v4M16 3v4M12 12.500v3l2 1"/>'),
   stmt: ic('<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 17v-2M12.500 17v-5M16 17v-3.500"/>'),
   law: ic('<path d="M12 4v16M7 20h10M5 7h14M12 4a1.500 1.500 0 1 0 0-.01"/><path d="M5 7l-2.500 6a2.700 2.700 0 0 0 5 0zM19 7l-2.500 6a2.700 2.700 0 0 0 5 0z"/>'),
-  repair: ic('<rect x="4" y="3.500" width="13" height="5.500" rx="1.500"/><path d="M17 6.250h2.500v5.250H12v3"/><rect x="10.400" y="14.500" width="3.200" height="6" rx="1"/>'),
-  engine: ic('<path d="M7 8.500h6.500l2 2H18V9h2.500v8H18v-1.500h-2.500l-2 2.500H9l-2.500-2.500H4v-5h1.500z"/><path d="M10 8.500V5.500M7.500 5.500h5"/>'),
   home: ic('<rect x="3.500" y="3.500" width="7" height="8" rx="1.500"/><rect x="13.500" y="3.500" width="7" height="5" rx="1.500"/><rect x="13.500" y="11.500" width="7" height="9" rx="1.500"/><rect x="3.500" y="14.500" width="7" height="6" rx="1.500"/>'),
   print: ic('<path d="M7 8V3.500h10V8M7 17H4.500a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h15a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H17"/><path d="M7 14h10v6.500H7z"/>'),
   inv: ic('<path d="M6 3h9l4 4v14l-2.500-1.500L14 21l-2-1.500L10 21l-2.500-1.500L5 21V4a1 1 0 0 1 1-1z"/><path d="M9 9h4M9 13h6"/>'),
@@ -231,7 +234,7 @@ function vinOk(v) { return !v || /^[A-HJ-NPR-Z0-9]{17}$/.test(v); }
 function ident(j) { return j.plate || !j.vin ? plate(j.plate) : '<span class="plate no vin">' + esc(j.vin) + "</span>"; }
 function plate(p) { return p ? '<span class="plate">' + EU + "<b>" + esc(p) + "</b></span>" : '<span class="plate no">' + T("noPlate") + "</span>"; }
 function timer(j) {
-  return '<div class="tm"><div><span class="lbl"></span><span class="big">0:00:00</span></div><div class="due"><span class="dl"></span><b class="dv"></b></div></div><div class="bar"><i></i></div>';
+  return '<div class="tm">' + dial(j, 1) + '<div><span class="lbl"></span><span class="big">0:00:00</span><p class="due"><span class="dl"></span> <b class="dv"></b></p></div></div>';
 }
 function actions(j) {
   var p = openPause(j), a = function (n, c, i, t) { return '<button type="button" class="btn ' + c + '" data-act="' + n + '" data-id="' + j.id + '">' + i + t + "</button>"; };
@@ -243,17 +246,15 @@ function reqBox(j) {
     (boss() ? '<div class="row2"><button type="button" class="btn" data-act="deny" data-id="' + j.id + '">' + T("deny") + '</button><button type="button" class="btn pri" data-act="approve" data-id="' + j.id + '">' + T("approve") + "</button></div>"
       : '<p class="muted">' + T("waits") + "</p>") + "</div>";
 }
-function photos(a) { return '<div class="photos">' + a.map(phBtn).join("") + "</div>"; }
+function photos(a) { a = a.filter(function (r) { return PH[r]; }); return a.length ? '<div class="photos">' + a.map(phBtn).join("") + "</div>" : ""; }
 function card(j) {
-  var p = openPause(j), n = j.steps.filter(function (s) { return s.at; }).length, x = extMin(j);
-  return '<article class="card' + (pend(j) ? " k-req" : "") + '" data-tj="' + j.id + '"><button type="button" class="c-head" data-act="open" data-id="' + j.id + '"><span class="ph">' + thumb(j, j.in[0]) + '</span><span class="c-main"><b>' + esc(j.model || T("auto")) + "</b>" + ident(j) +
-    '<span class="c-sub">' + esc(names(j.who)) + "</span></span></button>" + timer(j) +
-    '<div class="tags">' + (p ? '<span class="pill">' + T("pauseP", T(p.why)) + "</span>" : "") + (x ? '<span class="pill">' + T("approvedP", dur(x * MIN)) + "</span>" : "") +
-    '<span class="pill">' + T("stepsP", n, j.steps.length) + "</span>" + j.sv.slice(0, 2).map(function (s) { return '<span class="pill">' + T(s) + "</span>"; }).join("") + (j.sv.length > 2 ? '<span class="pill">' + T("more", j.sv.length - 2) + "</span>" : "") + "</div>" +
+  var p = openPause(j), x = extMin(j);
+  return '<article class="card' + (pend(j) ? " k-req" : "") + '" data-tj="' + j.id + '"><button type="button" class="c-head' + (PH[j.in[0]] ? " wp" : "") + '" data-act="open" data-id="' + j.id + '">' + (PH[j.in[0]] ? '<span class="ph">' + pic(j.in[0]) + "</span>" : "") + '<span class="c-main"><b>' + esc(j.model || T("auto")) + '</b><span class="c-sub">' + esc(names(j.who)) + "</span></span>" + ident(j) + "</button>" + timer(j) + stages(j) +
+    (p || x ? '<div class="tags">' + (p ? '<span class="pill">' + T("pauseP", T(p.why)) + "</span>" : "") + (x ? '<span class="pill">' + T("approvedP", dur(x * MIN)) + "</span>" : "") + "</div>" : "") +
     reqBox(j) + (can(j) ? actions(j) : '<p class="ro">' + T("ro") + "</p>") + "</article>";
 }
 function rowDone(j) {
-  return '<button type="button" class="row" data-act="open" data-id="' + j.id + '"><span class="ph">' + thumb(j, j.out[0] || j.in[0]) + '</span><span class="c-main"><b>' + esc(name(j)) + '</b><span class="c-sub">' + esc(names(j.who)) + '</span><span class="c-sub">' + when(j.endAt) + '</span></span><span class="end">' + resPill(j) + "<small>" + T("of", dur(worked(j)), dur(total(j))) + "</small></span></button>";
+  return '<button type="button" class="row" data-act="open" data-id="' + j.id + '">' + dial(j) + '<span class="c-main"><b>' + esc(name(j)) + '</b><span class="c-sub">' + esc(names(j.who)) + '</span><span class="c-sub">' + when(j.endAt) + '</span></span><span class="end">' + resPill(j) + "<small>" + T("of", dur(worked(j)), dur(total(j))) + "</small></span></button>";
 }
 function head() {
   var u = unread();
@@ -369,7 +370,8 @@ function tick() {
     var k = kind(j, t), l = left(j, t), q = function (s) { return el.querySelector(s); };
     ["ok", "warn", "bad", "pause"].forEach(function (x) { el.classList.toggle("k-" + x, x === k); });
     q(".lbl").textContent = l < 0 ? T("over") : T("left"); q(".big").textContent = clock(l);
-    if (q(".dv")) { q(".dl").textContent = k === "pause" ? T("stopped") : l < 0 ? T("dueWas") : T("dueBy"); q(".dv").textContent = k === "pause" ? T("since", hm(openPause(j).from)) : when(due(j, t)); q(".bar i").style.width = Math.min(100, worked(j, t) / total(j) * 100) + "%"; }
+    if (q(".dv")) { q(".dl").textContent = k === "pause" ? T("stopped") : l < 0 ? T("dueWas") : T("dueBy"); q(".dv").textContent = k === "pause" ? T("since", hm(openPause(j).from)) : when(due(j, t)); }
+    var d = q(".dial"); if (d) { var p = worked(j, t) / total(j), n = Math.max(1, Math.min(DN, Math.round(p * DN))); if (+d.dataset.n !== n) { d.dataset.n = n; d.querySelector(".lit").setAttribute("d", ticks(0, n)); } d.querySelector(".pc").textContent = Math.min(999, Math.round(p * 100)) + "%"; ["ok", "warn", "bad", "pause"].forEach(function (x) { d.classList.toggle("d-" + x, x === k); }); }
   });
 }
 
@@ -457,7 +459,7 @@ function timeline(j) {
 }
 function oDet(id, keep) {
   var j = job(id); if (!j) return toast(T("k_404"));
-  var a = j.st === "active", y = keep ? $("#sheet").scrollTop : 0, side = function (l, t, no) { return "<figure><figcaption>" + t + "</figcaption>" + (l.length ? l.map(phBtn).join("") : '<div class="none">' + no + "</div>") + "</figure>"; };
+  var a = j.st === "active", y = keep ? $("#sheet").scrollTop : 0, side = function (l, t, no) { return "<figure><figcaption>" + t + "</figcaption>" + ((l = l.filter(function (r) { return PH[r]; })).length ? l.map(phBtn).join("") : '<div class="none">' + no + "</div>") + "</figure>"; };
   var h = '<p style="margin:0 0 12px">' + ident(j) + "</p>";
   h += a ? '<div class="box" data-tj="' + j.id + '">' + timer(j) + reqBox(j) + (can(j) ? actions(j) : '<p class="ro">' + T("ro") + "</p>") + "</div>"
     : '<div class="box">' + resPill(j) + '<p style="margin-top:8px">' + T("workedP", dur(worked(j)), dur(total(j))) + "</p></div>";
@@ -586,7 +588,7 @@ var INV = window.EliteInvoice({ S: S, T: T, esc: esc, val: val, I: I, fld: fld, 
 function tr(l, k) { return k.indexOf("pr:") === 0 ? OF.prName(k.slice(3), l) : LANG[l][k] || k; }
 var OF = window.EliteOffice({ S: S, T: T, esc: esc, val: val, I: I, INV: INV, fld: fld, chips: chips, foot: foot, show: show, close: close, save: save, toast: toast, err: err, uid: uid, name: name, job: job, boss: boss, bossId: bossId, langs: LANGS, services: SERVICES, user: user, un: un, names: names, sv: sv, masters: masters, can: can, active: active, openPause: openPause, ident: ident, hm: hm, PH: PH, savePhoto: putPhoto, dropPhoto: dropPhoto, det: function (id) { oDet(id); },
   render: function () { render(); }, lang: function () { return lang; }, tr: tr, F: function (x) { if (x !== undefined) F = x; return F; } });
-var DK = window.EliteDesk({ OF: OF, S: S, T: T, esc: esc, I: I, INV: INV, boss: boss, un: un, names: names, sv: sv, name: name, masters: masters, active: active, finished: finished, kind: kind, pend: pend, openPause: openPause, left: left, due: due, total: total, worked: worked, result: result, resText: resText, resPill: resPill, dur: dur, when: when, hm: hm, sod: sod, plate: plate, ident: ident, thumb: thumb, reqBox: reqBox, unread: unread, mineNotes: mineNotes, noteText: noteText, vMe: vMe, vRep: vRep, tick: tick, render: function () { render(); } });
+var DK = window.EliteDesk({ OF: OF, S: S, T: T, esc: esc, I: I, INV: INV, boss: boss, un: un, names: names, sv: sv, name: name, masters: masters, active: active, finished: finished, kind: kind, pend: pend, openPause: openPause, left: left, due: due, total: total, worked: worked, result: result, resText: resText, resPill: resPill, dur: dur, when: when, hm: hm, sod: sod, plate: plate, ident: ident, dial: dial, reqBox: reqBox, unread: unread, mineNotes: mineNotes, noteText: noteText, vMe: vMe, vRep: vRep, tick: tick, render: function () { render(); } });
 Object.keys(INV.act).forEach(function (k) { DO[k] = INV.act[k]; }); Object.keys(OF.act).forEach(function (k) { DO[k] = OF.act[k]; }); Object.keys(DK.act).forEach(function (k) { DO[k] = DK.act[k]; });
 var NEED = { pause: 1, extend: 1, finish: 1, edit: 1, cancel: 1, resume: 1, step: 1, "approve": 2, deny: 2, reopen: 2 };
 document.addEventListener("click", function (ev) {
