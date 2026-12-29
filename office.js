@@ -11,7 +11,7 @@ function btn(act, t, c, x) { return '<button type="button" class="btn ' + (c || 
 function phone8(s) { var d = String(s || "").replace(/\D/g, ""); return d.length > 8 && d.indexOf("371") === 0 ? d.slice(3) : d; }
 
 /* ---------- прайс: цены с сайта, в евро с PVN; [код, группа, lv, ru, en, [легковой, джип/минивэн, бус], «от», виды работ, шт] ---------- */
-var GR = ["w", "i", "b", "c", "f", "t", "s"], PR0 = [
+var GD = { s: "sr", d: "dr", f: "ppf", n: "tint" }, GR = ["w", "i", "b", "c", "t", "s", "d", "f", "n"], PR0 = [
   ["w1", "w", "Virsbūves noskalošana, stiklu un sliekšņu noslaucīšana", "Ополаскивание кузова, протирка стёкол и порогов", "Body rinse, glass and sill wipe", [15, 19, 20], 0, ["wash"]],
   ["w2", "w", "Mazgāšana, vaskošana, paklāju tīrīšana", "Мойка, воск, чистка ковриков", "Wash, wax, mat cleaning", [30, 35, 39], 0, ["wash"]],
   ["w3", "w", "Mazgāšana, vaskošana, salona tīrīšana", "Мойка, воск, уборка салона", "Wash, wax, interior cleaning", [57, 66, 75], 0, ["wash", "interior"]],
@@ -37,8 +37,12 @@ var GR = ["w", "i", "b", "c", "f", "t", "s"], PR0 = [
   ["c5", "c", "Durvju apstrāde pret aizsalšanu", "Обработка дверей от замерзания", "Door anti-freeze treatment", [5, 5, 5], 0, ["care"]],
   ["c6", "c", "Keramiskais pārklājums, 5 gadu garantija", "Керамическое покрытие, гарантия 5 лет", "Ceramic coating, 5-year guarantee", [600, 600, 600], 1, ["ceramic"]],
   ["c7", "c", "Ozonēšana", "Озонирование", "Ozone treatment", [30, 30, 30], 0, ["care"]],
-  ["f1", "f", "Riska zonu aplīmēšana ar aizsargplēvi", "Оклейка зон риска защитной плёнкой", "Protective film, risk zones", [1936, 1936, 1936], 1, ["film"]],
-  ["f2", "f", "Visa auto aplīmēšana ar aizsargplēvi", "Оклейка всего авто защитной плёнкой", "Protective film, full car", [3630, 3630, 3630], 1, ["film"]],
+  ["f1", "f", "Riska zonu aplīmēšana ar aizsargplēvi", "Оклейка зон риска защитной плёнкой", "Protective film, risk zones", [1936, 1936, 1936], 1, ["pzone"]],
+  ["f2", "f", "Visa auto aplīmēšana ar aizsargplēvi", "Оклейка всего авто защитной плёнкой", "Protective film, full car", [3630, 3630, 3630], 1, ["pfull"]],
+  ["d1", "d", "Iespieduma labošana bez krāsošanas, 1 gab.", "Удаление вмятины без покраски, 1 шт.", "Paintless dent repair, 1 dent", [0, 0, 0], 0, ["dent"]],
+  ["d2", "d", "Krusas bojājumu labošana", "Устранение последствий града", "Hail damage repair", [0, 0, 0], 0, ["hail"]],
+  ["n1", "n", "Auto stiklu tonēšana", "Тонировка стёкол авто", "Car window tinting", [0, 0, 0], 0, ["tint"]],
+  ["n2", "n", "Vecās tonējuma plēves noņemšana", "Снятие старой тонировки", "Old tint removal", [0, 0, 0], 0, ["tdel"]],
   ["t1", "t", "Lidostas transfērs, stāvvieta, mazgāšana, pulēšana, keramika", "Трансфер в аэропорт, стоянка, мойка, полировка, керамика", "Airport transfer, parking, wash, polish, ceramic", [605, 605, 605], 1, ["wash", "polish", "ceramic"]],
   ["t2", "t", "Lidostas transfērs, stāvvieta, mazgāšana, pulēšana, plēve", "Трансфер в аэропорт, стоянка, мойка, полировка, плёнка", "Airport transfer, parking, wash, polish, film", [800, 800, 800], 1, ["wash", "polish", "film"]]
 ].map(function (x) { return { id: x[0], g: x[1], n: { lv: x[2], ru: x[3], en: x[4] }, p: x[5].map(function (e) { return e * 100; }), from: x[6], sv: x[7] }; });
@@ -52,6 +56,7 @@ function itSum(a) { return (a || []).reduce(function (s, x) { return s + Math.ro
 function ensure(d) {
   d.cl = d.cl || []; d.pr = d.pr || copy(PR0); d.sh = d.sh || []; d.ab = d.ab || []; d.ts = d.ts || []; d.pv = d.pv || {}; d.set = d.set || { sum: 0 }; if (!d.set.wh) { d.set.wh = copy(A.WH0); A.liveDemo(d.jobs, Date.now()); }
   if (!d.dep2) d.pr.forEach(function (x) { var n = PR0.filter(function (y) { return y.id === x.id; })[0]; if (n && n.g === "s" && x.g === "b") { x.g = "s"; x.sv = n.sv.slice(); } });
+  if (!d.dep3) { PR0.forEach(function (n) { if ("dn".indexOf(n.g) >= 0 && !d.pr.some(function (x) { return x.id === n.id; })) d.pr.push(copy([n])[0]); }); d.pr.forEach(function (x) { if ((x.id === "f1" || x.id === "f2") && x.sv.join() === "film") x.sv = [x.id === "f1" ? "pzone" : "pfull"]; }); }
   A.depInit(d);
   if (!d.ex) { d.ex = 1; if (d.jobs.some(function (j) { return j.demo; })) demo(d); }
   return d;
@@ -132,10 +137,10 @@ function clSave() {
 
 /* ---------- договорённость: клиент, тип авто, цена. Один блок для приёмки и для карточки ---------- */
 var CLS = ["cls0", "cls1", "cls2"];
-function dealF(f, j) { f.cl = j && j.cl || ""; f.cls = String(j && j.cls || 0); f.it = j && j.it ? copy(j.it) : []; var old = f.on; f.on = function (g) { if (old) old(g); if (g === "cls") { readIt(); f.it.forEach(function (x) { var p = x.k.indexOf("pr:") === 0 && price(x.k.slice(3)); if (p && !x.m) x.p = p.p[+f.cls]; }); drawIt(); } }; return f; }
+function dealF(f, j) { f.cl = j && j.cl || ""; f.cls = String(j && j.cls || 0); f.it = j && j.it ? copy(j.it) : []; var old = f.on; f.on = function (g) { if (old) old(g); if (g === "cls") { readIt(); f.it.forEach(function (x) { var p = x.k.indexOf("pr:") === 0 && price(x.k.slice(3)); if (p && !x.m) x.p = p.p[+f.cls] || NaN; }); drawIt(); } }; return f; }
 /* в приёмке видны услуги только своего отдела */
 function dealOpts() {
-  var d = A.F().dep; return '<option value="">' + T("dealAdd") + "</option>" + GR.filter(function (g) { return !d || (g === "s") === (d === "sr"); }).map(function (g) { var l = S.D.pr.filter(function (x) { return x.g === g && !x.off; }); return l.length ? '<optgroup label="' + T("g_" + g) + '">' + l.map(function (x) { return '<option value="' + x.id + '">' + esc(prName(x.id, A.lang())) + "</option>"; }).join("") + "</optgroup>" : ""; }).join("") + '<option value="*">' + T("dealOwn") + "</option>";
+  var d = A.F().dep; return '<option value="">' + T("dealAdd") + "</option>" + GR.filter(function (g) { return !d || (GD[g] || "det") === d; }).map(function (g) { var l = S.D.pr.filter(function (x) { return x.g === g && !x.off; }); return l.length ? '<optgroup label="' + T("g_" + g) + '">' + l.map(function (x) { return '<option value="' + x.id + '">' + esc(prName(x.id, A.lang())) + "</option>"; }).join("") + "</optgroup>" : ""; }).join("") + '<option value="*">' + T("dealOwn") + "</option>";
 }
 function dealSel() { $("#d-add").innerHTML = dealOpts(); drawIt(); }
 function deal(j) {
@@ -153,8 +158,8 @@ function drawIt() { var e = $("#d-it"); if (e) e.innerHTML = itHtml(A.F()); }
 function readIt() { var f = A.F(); document.querySelectorAll("#d-it .dl-it").forEach(function (e) { var x = f.it[+e.dataset.i], n = e.querySelector(".n"), p = INV.cents(e.querySelector(".p").value); if (!x) return; if (n) x.t = n.value.trim(); var qn = Math.round(+e.querySelector(".qn").value); x.q = qn > 0 ? qn : 1; if (p !== x.p && !(isNaN(p) && (x.p === null || isNaN(x.p)))) { x.p = p; x.m = 1; } }); }
 function dealAdd(id) {
   var f = A.F(), p = price(id); readIt(); if (p && f.it.some(function (x) { return x.k === "pr:" + id; })) return A.toast(T("dealDup"));
-  f.it.push(p ? { k: "pr:" + id, t: "", q: 1, p: p.p[+f.cls] } : { k: "", t: "", q: 1, p: NaN, m: 1 }); drawIt();
-  if (p && f.sv) p.sv.forEach(function (s) { if (f.sv.indexOf(s) < 0) { f.sv.push(s); var b = document.querySelector('#sheet [data-g="sv"][data-v="' + s + '"]'); if (b) b.setAttribute("aria-pressed", true); } });
+  f.it.push(p ? { k: "pr:" + id, t: "", q: 1, p: p.p[+f.cls] || NaN } : { k: "", t: "", q: 1, p: NaN, m: 1 }); drawIt();
+  if (p && f.sv) p.sv.forEach(function (s) { if (f.sv.indexOf(s) < 0) f.sv.push(s); }), A.svDraw();
 }
 /* вернёт текст ошибки или запишет договорённость в работу */
 function dealErr() { readIt(); var f = A.F(); return f.it.some(function (x) { return !itName(x) || !(x.p > 0); }) ? T("eDeal") : ""; }
@@ -187,12 +192,12 @@ function dt(s) { return s ? dmy(s.slice(0, 10)) + ", " + s.slice(11, 16) : ""; }
 function vPrices() {
   return '<p class="muted" style="margin-bottom:14px">' + T("prB") + "</p>" + btn("pr-edit", I.plus + T("prNew"), "pri wide", 'data-id=""') + GR.map(function (g) {
     var l = S.D.pr.filter(function (x) { return x.g === g && !x.off; }); if (!l.length) return "";
-    return '<h2 class="h2">' + T("g_" + g) + '</h2><div class="tbl"><table class="prt"><thead><tr><th>' + T("wWhat") + "</th>" + CLS.map(function (k) { return "<th>" + T(k + "s") + "</th>"; }).join("") + "</tr></thead><tbody>" + l.map(function (x) { return '<tr data-act="pr-edit" data-id="' + x.id + '"><td><button type="button" class="lnk">' + esc(prName(x.id, A.lang())) + "</button></td>" + x.p.map(function (p) { return "<td>" + (x.from ? "<small>" + T("fromS") + "</small> " : "") + INV.fmt(p, A.lang()).replace(/[.,]00$/, "") + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
+    return '<h2 class="h2">' + T("g_" + g) + '</h2><div class="tbl"><table class="prt"><thead><tr><th>' + T("wWhat") + "</th>" + CLS.map(function (k) { return "<th>" + T(k + "s") + "</th>"; }).join("") + "</tr></thead><tbody>" + l.map(function (x) { return '<tr data-act="pr-edit" data-id="' + x.id + '"><td><button type="button" class="lnk">' + esc(prName(x.id, A.lang())) + "</button></td>" + x.p.map(function (p) { return !p ? '<td class="muted">–</td>' : "<td>" + (x.from ? "<small>" + T("fromS") + "</small> " : "") + INV.fmt(p, A.lang()).replace(/[.,]00$/, "") + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
   }).join("");
 }
 function oPrice(id) {
   var x = price(id) || { n: {}, p: ["", "", ""], g: "w", sv: ["wash"], from: 0 }; if (!A.boss()) return; A.F({ id: id, g: x.g, sv: x.sv.slice(), from: x.from ? "1" : "0" });
-  A.show(T(id ? "prEdit" : "prNew"), [["lv", "Latviešu"], ["ru", "Русский"], ["en", "English"]].map(function (l) { return '<div class="fld"><label class="lb1" for="p-' + l[0] + '">' + T("coName") + " <small>" + l[1] + '</small></label><input class="inp" id="p-' + l[0] + '" maxlength="90" value="' + esc(x.n[l[0]] || "") + '"></div>'; }).join("") + '<div class="row3">' + CLS.map(function (k, i) { return '<div class="fld"><label class="lb1" for="p-p' + i + '">' + T(k + "s") + '</label><input class="inp" id="p-p' + i + '" inputmode="decimal" value="' + (x.p[i] === "" ? "" : INV.fmt(x.p[i]).replace(/\u00a0/g, "").replace(",00", "")) + '"></div>'; }).join("") + "</div>" +
+  A.show(T(id ? "prEdit" : "prNew"), [["lv", "Latviešu"], ["ru", "Русский"], ["en", "English"]].map(function (l) { return '<div class="fld"><label class="lb1" for="p-' + l[0] + '">' + T("coName") + " <small>" + l[1] + '</small></label><input class="inp" id="p-' + l[0] + '" maxlength="90" value="' + esc(x.n[l[0]] || "") + '"></div>'; }).join("") + '<div class="row3">' + CLS.map(function (k, i) { return '<div class="fld"><label class="lb1" for="p-p' + i + '">' + T(k + "s") + '</label><input class="inp" id="p-p' + i + '" inputmode="decimal" value="' + (!x.p[i] ? "" : INV.fmt(x.p[i]).replace(/\u00a0/g, "").replace(",00", "")) + '"></div>'; }).join("") + "</div>" +
     A.fld(T("prFrom"), A.chips("from", [{ v: "0", t: T("prFix") }, { v: "1", t: T("prMin") }], x.from ? "1" : "0")) + A.fld(T("prGroup"), A.chips("g", GR.map(function (g) { return { v: g, t: T("g_" + g) }; }), x.g)) + A.fld(T("prSv"), A.chips("sv", A.services, x.sv, true)) + A.foot("pr-save", T("save")) + (id ? btn("pr-del", T("prDel"), "bad wide", 'style="margin-top:14px"') : ""), { t: "f" });
 }
 function prSave() {
@@ -370,7 +375,7 @@ function stat() {
   var ms = []; for (var d = new Date(R.t0); d.getTime() < R.t1; d.setMonth(d.getMonth() + 1)) ms.push(iso(d.getTime()).slice(0, 7));
   s.w = A.masters().map(function (u) { var h = { work: 0, ot: 0, night: 0, rest: 0, hol: 0 }; ms.forEach(function (m) { var r = month(u, m); Object.keys(h).forEach(function (k) { h[k] += r[k]; }); }); h.u = u; h.n = s.jobs.filter(function (j) { return j.who.indexOf(u) >= 0; }).length; return h; });
   var g = {}; l.forEach(function (v) { if (v.st === "void") return; var c = INV.calc(v); v.lines.forEach(function (x, i) { var n = INV.lname(x, A.lang()); g[n] = (g[n] || 0) + c.rows[i].a; }); }); s.sv = Object.keys(g).map(function (k) { return [k, g[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
-  s.dp = { det: 0, sr: 0, no: 0 }; l.forEach(function (v) { if (v.st === "void") return; var j = v.job && A.job(v.job); s.dp[j ? A.jdep(j) : "no"] += INV.calc(v).net; });
+  s.dp = { no: 0 }; A.DEPS.forEach(function (d) { s.dp[d] = 0; }); l.forEach(function (v) { if (v.st === "void") return; var j = v.job && A.job(v.job); s.dp[j ? A.jdep(j) : "no"] += INV.calc(v).net; });
   s.R = R; return s;
 }
 function dl() { var R = range(), e = new Date(R.t1); return dmy(iso(new Date(e.getFullYear(), e.getMonth(), 20).getTime())); }
@@ -379,7 +384,7 @@ function vStmt() {
   return '<div class="seg">' + [["m", "stM1"], ["q", "stQ1"], ["y", "stY1"]].map(function (x) { return '<button type="button" data-act="st-k" data-v="' + x[0] + '" aria-pressed="' + (P.k === x[0]) + '">' + T(x[1]) + "</button>"; }).join("") + "</div>" + navM("st-m", pName(), last) + (s.demo ? '<div class="hint" style="margin-bottom:12px">' + T("sample") + "</div>" : "") +
     '<div class="tiles">' + tile("stTotal", eur(s.total), "", T("stN", s.n)) + tile("stNet", eur(s.net), "", s.cr ? T("stCr", s.cr, eur(s.crs)) : "") + tile("stVat", eur(s.vat), "", T("stVatB")) + tile("vOpenT", eur(s.open), s.open ? "c-warn" : "", s.late ? T("dkLateSum", eur(s.late)) : "") + "</div>" +
     '<div class="stack" style="margin-top:14px">' + docs("st") + btn("st-csv", I.down + T("vCsv")) + "</div>" + '<h2 class="h2">' + T("stPay") + '</h2><div class="box"><dl class="kv">' + ["bank", "cash", "card"].map(function (k) { return "<dt>" + T("pay_" + k) + "</dt><dd>" + eur(s.pay[k]) + "</dd>"; }).join("") + (s.vd ? "<dt>" + T("stVd") + "</dt><dd>" + s.vd + "</dd>" : "") + "<dt>" + T("tDone") + "</dt><dd>" + s.jobs.length + "</dd><dt>" + T("stNob") + "</dt><dd>" + s.nob + "</dd></dl></div>" +
-    '<h2 class="h2">' + T("stDep") + '</h2><div class="box"><dl class="kv">' + ["det", "sr"].concat(s.dp.no ? ["no"] : []).map(function (k) { return "<dt>" + T("dep_" + k) + "</dt><dd>" + eur(s.dp[k]) + "</dd>"; }).join("") + "</dl></div>" +
+    '<h2 class="h2">' + T("stDep") + '</h2><div class="box"><dl class="kv">' + A.DEPS.concat(s.dp.no ? ["no"] : []).map(function (k) { return "<dt>" + T("dep_" + k) + "</dt><dd>" + eur(s.dp[k]) + "</dd>"; }).join("") + "</dl></div>" +
     (s.sv.length ? '<h2 class="h2">' + T("stSv") + '</h2><div class="panel">' + s.sv.slice(0, 8).map(function (x) { return '<div class="hb"><div><span>' + esc(x[0]) + '</span><span class="muted">' + eur(x[1]) + '</span></div><div class="bar"><i style="background:var(--acc);width:' + Math.max(0, x[1] / Math.max(1, s.sv[0][1]) * 100) + '%"></i></div></div>'; }).join("") + "</div>" : "") +
     '<h2 class="h2">' + T("stW") + '</h2><div class="tbl"><table><thead><tr>' + ["thW", "thN", "tsWork", "tsOt"].map(function (k) { return "<th>" + T(k) + "</th>"; }).join("") + "</tr></thead><tbody>" + s.w.map(function (w) { return "<tr><td>" + esc(A.un(w.u)) + "</td><td>" + w.n + "</td><td>" + hhmm(w.work) + "</td><td>" + hhmm(w.ot) + "</td></tr>"; }).join("") + "</tbody></table></div>" +
     '<h2 class="h2">' + T("stList") + "</h2>" + (s.l.length ? '<div class="rows">' + s.l.slice().reverse().slice(0, 60).map(INV.row).join("") + "</div>" : '<div class="empty">' + T("vNone") + "</div>") + '<p class="muted" style="font-size:13px;margin-top:14px">' + T("stDl", dl()) + "</p>";
@@ -389,7 +394,7 @@ function stDoc() {
   return { lang: L, demo: s.demo, file: "Izraksts_" + (P.k === "m" ? s.R.a.slice(0, 7) : P.k === "q" ? P.y + "_" + (P.i + 1) + "_cet" : P.y), title: t("psT"), no: pName(L), meta: [[t("coName"), co.name], [t("wReg"), co.reg], [t("stFrom"), dmy(s.R.a) + " – " + dmy(s.R.b)], [t("stMade"), stamp(Date.now())]],
     body: [{ h: t("stSum") }, { t: { head: [t("stWhat"), t("wNet") + ", EUR", "PVN, EUR", t("wTotal2") + ", EUR"], w: [3, 1.4, 1.4, 1.4], a: "lrrr", rows: [[t("stInv") + " (" + s.n + ")", f(s.net - (s.crs ? crSum(s, "net") : 0)), f(s.vat - crSum(s, "vat")), f(s.total - s.crs)], [t("stCrs") + " (" + s.cr + ")", f(crSum(s, "net")), f(crSum(s, "vat")), f(s.crs)]], sum: [t("wTotal2"), f(s.net), f(s.vat), f(s.total)] } },
       { kv: [[t("vOpenT"), f(s.open) + " EUR"], [t("vLateT"), f(s.late) + " EUR"], [t("pay_bank"), f(s.pay.bank) + " EUR"], [t("pay_cash"), f(s.pay.cash) + " EUR"], [t("pay_card"), f(s.pay.card) + " EUR"], [t("stVd"), s.vd ? String(s.vd) : ""], [t("tDone"), String(s.jobs.length)]] },
-      { h: t("stDep") }, { kv: [[t("dep_det"), f(s.dp.det) + " EUR"], [t("dep_sr"), f(s.dp.sr) + " EUR"], [t("dep_no"), s.dp.no ? f(s.dp.no) + " EUR" : ""]] },
+      { h: t("stDep") }, { kv: A.DEPS.map(function (d) { return [t("dep_" + d), f(s.dp[d]) + " EUR"]; }).concat([[t("dep_no"), s.dp.no ? f(s.dp.no) + " EUR" : ""]]) },
       { h: t("stList") }, s.l.length ? { t: { z: 8, head: [t("vNo"), t("vDate"), t("clientL"), t("regNo"), t("wNet"), "PVN", t("wTotal2"), t("dkState")], w: [2, 1.35, 2.7, 1.55, 1.25, 1.1, 1.25, 1.6], a: "llllrrrl", rows: s.l.map(function (v) { var c = INV.calc(v), z = v.st === "void"; return [v.no, dmy(v.date), v.cl.name, v.cl.reg || "", z ? "–" : f(c.net), z ? "–" : f(c.vat), z ? "–" : f(c.total), t(z ? "vVoid" : INV.isCr(v) ? "wCr" : v.paid ? "vPaid" : INV.late1(v) ? "vLate" : "vOpen")]; }) } } : { p: t("vNone") },
       { h: t("stW") }, { t: { head: [t("thW"), t("thN"), t("tsWork"), t("tsOt"), t("tsNight"), t("tsRest"), t("tsHol")], w: [2.4, 1, 1.2, 1.2, 1.2, 1.2, 1.2], a: "lrrrrrr", rows: s.w.map(function (w) { return [A.un(w.u), w.n].concat(["work", "ot", "night", "rest", "hol"].map(function (k) { return hhmm(w[k]); })); }) } }, { p: t("stNote"), s: 1 }] };
 }

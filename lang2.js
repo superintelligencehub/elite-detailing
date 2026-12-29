@@ -41,6 +41,9 @@ e_wh|Pārbaudiet dienas un laiku: pusdienām jābūt darba laikā.|Провер�
 depT|Nodaļa|Отдел|Department
 dep_det|Detailing|Detailing|Detailing
 dep_sr|Smart Repair|Smart Repair|Smart Repair
+dep_dr|Dent Repair|Dent Repair|Dent Repair
+dep_ppf|PPF|PPF|PPF
+dep_tint|Tonēšana|Тонировка|Tinting
 dep_no|Bez auto kartes|Без карточки машины|Without a car card
 allDep|Visas nodaļas|Все отделы|All departments
 allW|Rādīt visus meistarus|Показать всех мастеров|Show all workers
@@ -52,6 +55,14 @@ leath|Ādas apdares labošana|Ремонт кожи|Leather trim repair
 light|Lukturu pulēšana|Полировка фар|Headlight polishing
 glass|Stiklu pulēšana|Полировка стёкол|Glass polishing
 g_s|Smart Repair|Smart Repair|Smart Repair
+g_d|Dent Repair|Dent Repair|Dent Repair
+g_n|Tonēšana|Тонировка|Window tinting
+dent|Iespiedumu labošana|Удаление вмятин|Dent repair
+hail|Krusas bojājumu labošana|Устранение последствий града|Hail damage repair
+pzone|Riska zonu aplīmēšana|Оклейка зон риска|Risk zone film
+pfull|Visa auto aplīmēšana|Оклейка всего авто|Full car film
+tint|Stiklu tonēšana|Тонировка стёкол|Window tinting
+tdel|Vecās plēves noņemšana|Снятие старой плёнки|Old film removal
 clients|Klienti|Клиенты|Clients
 prices|Cenas|Цены|Prices
 hours|Darba laiks|Рабочее время|Working hours
@@ -60,7 +71,7 @@ stmt|Izraksts|Выписка|Statement
 law|Likuma prasības|Требования закона|Legal duties
 tNow|Tagad|Сейчас|Now
 tWorks|Darbi|Работы|Jobs
-film|Aplīmēšana ar plēvi|Оклейка плёнкой|Film wrapping
+film|Atsevišķu detaļu aplīmēšana|Оклейка отдельных деталей|Film on single parts
 care|Papildu apstrāde|Доп. обработка|Extra treatment
 u_pc|gab.|шт.|pcs
 u_set|kompl.|компл.|set
@@ -145,7 +156,7 @@ g_w|Mazgāšana|Мойка|Washing
 g_i|Salons|Салон|Interior
 g_b|Detailings un pulēšana|Детейлинг и полировка|Detailing and polishing
 g_c|Pārklājumi un apstrāde|Покрытия и обработка|Coatings and treatment
-g_f|Aizsargplēve|Защитная плёнка|Protective film
+g_f|PPF aizsargplēve|Защитная плёнка PPF|PPF protective film
 g_t|Lidostas transfērs|Трансфер в аэропорт|Airport transfer
 prB|Cenas ar PVN, eiro. Sākumā ņemtas no elitedetailing.lv, pārbaudiet tās.|Цены с PVN, в евро. Взяты с elitedetailing.lv, проверьте их.|Prices incl. VAT, in euros. Taken from elitedetailing.lv, please check them.
 prNew|Jauns pakalpojums|Новая услуга|New service
