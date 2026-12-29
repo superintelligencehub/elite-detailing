@@ -4,6 +4,15 @@ var X = `
 dialT|laika|времени|of time
 dialL|Izmantots {0} atvēlētā laika|Использовано {0} отведённого времени|{0} of the allotted time used
 stgAll|Visi posmi pabeigti|Все этапы готовы|All steps done
+fxOver|Laiks beidzies|Время вышло|Time is up
+fxOk|Sapratu|Понятно|Got it
+fxTest|Izmēģinājums. Tā izskatās signāls, kad auto laiks beidzas.|Проверка. Так выглядит сигнал, когда время машины вышло.|Test. This is the alarm shown when a car's time is up.
+fxDone|Auto nodots|Машина сдана|Car finished
+sndT|Skaņa un vibrācija|Звук и вибрация|Sound and vibration
+sndB|Zvana, kad auto laiks beidzas, un īsi atgādina 30 minūtes iepriekš. Darbojas, kamēr lietotne ir atvērta. iPhone telefonos ir tikai skaņa.|Звонит, когда время машины вышло, и коротко напоминает за 30 минут. Работает, пока приложение открыто. На iPhone только звук.|Rings when a car's time is up and gives a short reminder 30 minutes before. Works while the app is open. iPhones have sound only.
+sndOn|Ieslēgta|Включены|On
+sndOff|Izslēgta|Выключены|Off
+sndTest|Izmēģināt signālu|Проверить сигнал|Try the alarm
 clients|Klienti|Клиенты|Clients
 prices|Cenas|Цены|Prices
 hours|Darba laiks|Рабочее время|Working hours
