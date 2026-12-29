@@ -90,7 +90,7 @@ function kind(j, t) { if (openPause(j)) return "pause"; var l = left(j, t); retu
 function result(j) { var d = worked(j) - total(j); return { d: d, k: d < -TOL * MIN ? "early" : d > TOL * MIN ? "late" : "ok" }; }
 function resText(r) { return r.k === "early" ? T("early", dur(r.d)) : r.k === "late" ? T("late", dur(r.d)) : T("ontime"); }
 function resPill(j) { if (j.st === "cancel") return '<span class="pill">' + T("cancelled") + "</span>"; var r = result(j); return '<span class="pill ' + ({ early: "ok", late: "bad", ok: "" })[r.k] + '">' + resText(r) + "</span>"; }
-function name(j) { return j.model || j.plate || T("auto"); }
+function name(j) { return j.model || j.plate || j.vin || T("auto"); }
 function user(id) { return S.D.users.filter(function (u) { return u.id === id; })[0]; }
 function un(id) { var u = user(id); return u ? u.n : "–"; }
 function names(a) { return a.map(un).join(", "); }
@@ -104,7 +104,7 @@ function people(a) { return a.map(function (id) { return { v: id, t: un(id) }; }
 var S = { me: null, tab: "jobs", mine: true, period: "7", D: null }, sheet = null, F = null, pick = null, installEvt = null;
 function steps(sv) { return sv.concat(["final"]).map(function (t) { return { t: t, by: "", at: 0 }; }); }
 function mk(o) {
-  var j = { id: uid(), plate: "", model: "", sv: [], who: [], plan: 480, startAt: Date.now(), pauses: [], ext: [], in: [], out: [], note: "", endNote: "", st: "active", by: "", log: [], steps: [] };
+  var j = { id: uid(), plate: "", vin: "", model: "", sv: [], who: [], plan: 480, startAt: Date.now(), pauses: [], ext: [], in: [], out: [], note: "", endNote: "", st: "active", by: "", log: [], steps: [] };
   Object.keys(o).forEach(function (k) { j[k] = o[k]; });
   if (!j.steps.length) j.steps = steps(j.sv);
   if (!j.by) j.by = j.who[0];
@@ -113,11 +113,11 @@ function mk(o) {
 function workday(t, k) { var d = new Date(sod(t)); while (k > 0) { d.setDate(d.getDate() - 1); if (d.getDay() % 6) k--; } return d.getTime(); }
 function seed() {
   var n = Date.now(), m = function (x) { return n - x * MIN; }, jobs = [];
-  var B0 = "u0", A = mk({ plate: "LR-4417", model: "Volvo XC60", sv: ["wash", "polish"], who: ["u1"], plan: 480, startAt: m(382), pauses: [{ from: m(200), to: m(160), why: "lunch", by: "u1" }], in: ["art:#8FA3B5"], demo: 1 });
+  var B0 = "u0", A = mk({ plate: "LR-4417", vin: "YV1TEST0000004417", model: "Volvo XC60", sv: ["wash", "polish"], who: ["u1"], plan: 480, startAt: m(382), pauses: [{ from: m(200), to: m(160), why: "lunch", by: "u1" }], in: ["art:#8FA3B5"], demo: 1 });
   A.steps[0].by = "u1"; A.steps[0].at = m(330);
   var B = mk({ plate: "KN-902", model: "BMW X5", sv: ["interior"], who: ["u5"], plan: 360, startAt: m(341), in: ["art:#3F5F9E"], demo: 1,
     ext: [{ id: uid(), min: 60, why: "dirt", note: "#seedNote", by: "u5", at: m(12), ph: ["art:#3F5F9E"], st: "wait" }] });
-  var C = mk({ plate: "MT-1120", model: "Toyota RAV4", sv: PRESETS[0].s.slice(), who: ["u6"], plan: 720, startAt: m(155), pauses: [{ from: m(25), to: 0, why: "part", by: "u6" }], in: ["art:#A8453F"], demo: 1 });
+  var C = mk({ plate: "", vin: "JTMTEST0000001120", model: "Toyota RAV4", sv: PRESETS[0].s.slice(), who: ["u6"], plan: 720, startAt: m(155), pauses: [{ from: m(25), to: 0, why: "part", by: "u6" }], in: ["art:#A8453F"], demo: 1 });
   C.steps[0].by = "u6"; C.steps[0].at = m(100);
   var E = mk({ plate: "HT-208", model: "Škoda Octavia", sv: ["wash", "engine"], who: ["u2"], plan: 120, startAt: m(134), in: ["art:#C9CED3"], demo: 1 });
   jobs.push(A, B, C, E);
@@ -196,11 +196,16 @@ var I = {
   me: ic('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/>'),
   cam: ic('<path d="M4 8h3l2-3h6l2 3h3v11H4Z"/><circle cx="12" cy="13" r="3.500"/>'),
   gal: ic('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/>'),
+  copy: ic('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>'),
   pause: ic('<path d="M9 5v14M15 5v14"/>'), play: ic('<path d="M7 5v14l12-7z"/>'), plus: ic('<path d="M12 5v14M5 12h14"/>')
 };
 
 /* ---------- части экрана ---------- */
-function plate(p) { return '<span class="plate' + (p ? "" : " no") + '">' + (p ? esc(p) : T("noPlate")) + "</span>"; }
+var EU = '<i class="eu" aria-hidden="true"><svg viewBox="0 0 20 32"><path fill="#FFD617" transform="translate(0 -1.500)" d="M10.0 2.6l.5 1.2 1.3.1-1 .8.3 1.3-1.100-.7-1.100.7.300-1.300-1-.8 1.300-.1zM13.2 3.5l.5 1.2 1.3.1-1 .8.3 1.3-1.100-.7-1.100.7.300-1.300-1-.8 1.300-.1zM15.5 5.8l.5 1.2 1.3.1-1 .8.3 1.3-1.100-.7-1.100.7.300-1.300-1-.8 1.300-.1zM16.4 9.0l.5 1.2 1.3.1-1 .8.3 1.3-1.100-.7-1.100.7.300-1.300-1-.8 1.300-.1zM15.5 12.2l.5 1.2 1.3.1-1 .8.3 1.3-1.100-.7-1.100.7.300-1.300-1-.8 1.300-.1zM13.2 14.5l.5 1.2 1.3.1-1 .8.3 1.3-1.100-.7-1.100.7.300-1.300-1-.8 1.300-.1zM10.0 15.4l.5 1.2 1.3.1-1 .8.3 1.3-1.100-.7-1.100.7.300-1.300-1-.8 1.300-.1zM6.8 14.5l.5 1.2 1.3.1-1 .8.3 1.3-1.100-.7-1.100.7.300-1.300-1-.8 1.300-.1zM4.5 12.2l.5 1.2 1.3.1-1 .8.3 1.3-1.100-.7-1.100.7.300-1.300-1-.8 1.300-.1zM3.6 9.0l.5 1.2 1.3.1-1 .8.3 1.3-1.100-.7-1.100.7.300-1.300-1-.8 1.300-.1zM4.5 5.8l.5 1.2 1.3.1-1 .8.3 1.3-1.100-.7-1.100.7.300-1.300-1-.8 1.300-.1zM6.8 3.5l.5 1.2 1.3.1-1 .8.3 1.3-1.100-.7-1.100.7.300-1.300-1-.8 1.300-.1z"/><text x="10" y="28" text-anchor="middle" fill="#fff" font-size="10.500" font-weight="800" font-family="Manrope,Arial,sans-serif">LV</text></svg></i>';
+function vinIn() { return val("#f-vin").toUpperCase().replace(/[\s-]/g, ""); }
+function vinOk(v) { return !v || /^[A-HJ-NPR-Z0-9]{17}$/.test(v); }
+function ident(j) { return j.plate || !j.vin ? plate(j.plate) : '<span class="plate no vin">' + esc(j.vin) + "</span>"; }
+function plate(p) { return p ? '<span class="plate">' + EU + "<b>" + esc(p) + "</b></span>" : '<span class="plate no">' + T("noPlate") + "</span>"; }
 function timer(j) {
   return '<div class="tm"><div><span class="lbl"></span><span class="big">0:00:00</span></div><div class="due"><span class="dl"></span><b class="dv"></b></div></div><div class="bar"><i></i></div>';
 }
@@ -217,7 +222,7 @@ function reqBox(j) {
 function photos(a) { return '<div class="photos">' + a.map(function (r) { return '<button type="button" class="th" data-act="zoom" data-ref="' + esc(r) + '" aria-label="' + T("openPhoto") + '">' + pic(r) + "</button>"; }).join("") + "</div>"; }
 function card(j) {
   var p = openPause(j), n = j.steps.filter(function (s) { return s.at; }).length, x = extMin(j);
-  return '<article class="card' + (pend(j) ? " k-req" : "") + '" data-tj="' + j.id + '"><button type="button" class="c-head" data-act="open" data-id="' + j.id + '"><span class="ph">' + pic(j.in[0]) + '</span><span class="c-main"><b>' + esc(j.model || T("auto")) + "</b>" + plate(j.plate) +
+  return '<article class="card' + (pend(j) ? " k-req" : "") + '" data-tj="' + j.id + '"><button type="button" class="c-head" data-act="open" data-id="' + j.id + '"><span class="ph">' + pic(j.in[0]) + '</span><span class="c-main"><b>' + esc(j.model || T("auto")) + "</b>" + ident(j) +
     '<span class="c-sub">' + esc(names(j.who)) + "</span></span></button>" + timer(j) +
     '<div class="tags">' + (p ? '<span class="pill">' + T("pauseP", T(p.why)) + "</span>" : "") + (x ? '<span class="pill">' + T("approvedP", dur(x * MIN)) + "</span>" : "") +
     '<span class="pill">' + T("stepsP", n, j.steps.length) + "</span>" + j.sv.slice(0, 2).map(function (s) { return '<span class="pill">' + T(s) + "</span>"; }).join("") + (j.sv.length > 2 ? '<span class="pill">' + T("more", j.sv.length - 2) + "</span>" : "") + "</div>" +
@@ -349,11 +354,11 @@ function picker() {
 }
 function foot(act, t, c) { return '<div class="err" id="err" role="alert"></div><div class="foot"><button type="button" class="btn xl ' + (c || "pri") + '" data-act="' + act + '">' + t + "</button></div>"; }
 var HRS = [2, 4, 6, 8, 10, 12]; function hrs() { return HRS.map(function (h) { return { v: String(h * 60), t: h + " " + T("h") }; }); }
-function sub(j) { return '<p style="margin-bottom:16px">' + plate(j.plate) + " <b>" + esc(j.model) + "</b></p>"; }
+function sub(j) { return '<p style="margin-bottom:16px">' + ident(j) + " <b>" + esc(j.model) + "</b></p>"; }
 function area(ph) { return '<textarea class="inp" id="f-note" maxlength="500" placeholder="' + ph + '"></textarea>'; }
 
 var OWN = function () { return '<input class="inp" id="f-min" style="margin-top:8px" inputmode="decimal" placeholder="' + T("planOwn") + '" aria-label="' + T("planOwn") + '">'; };
-function idFields(j) { return '<div class="row2"><div class="fld"><label class="lb1" for="f-pl">' + T("plate") + '</label><input class="inp pl" id="f-pl" maxlength="12" autocomplete="off" placeholder="AB-1234" value="' + esc(j ? j.plate : "") + '"></div><div class="fld"><label class="lb1" for="f-mo">' + T("model") + '</label><input class="inp" id="f-mo" maxlength="40" autocomplete="off" placeholder="Volvo XC60" value="' + esc(j ? j.model : "") + '"></div></div>'; }
+function idFields(j) { return '<div class="row2"><div class="fld"><label class="lb1" for="f-pl">' + T("plate") + '</label><div class="pl-in">' + EU + '<input class="inp pl" id="f-pl" maxlength="12" autocomplete="off" placeholder="AB-1234" value="' + esc(j ? j.plate : "") + '"></div></div><div class="fld"><label class="lb1" for="f-mo">' + T("model") + '</label><input class="inp" id="f-mo" maxlength="40" autocomplete="off" placeholder="Volvo XC60" value="' + esc(j ? j.model : "") + '"></div></div><div class="fld"><label class="lb1" for="f-vin">VIN <small>' + T("vinHint") + '</small></label><div class="vin-in"><input class="inp" id="f-vin" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="WVWZZZ…" value="' + esc(j && j.vin || "") + '"><span id="vin-n" class="mono"></span></div></div>'; }
 function hint(k) { return '<div class="hint" style="margin-bottom:12px">' + T(k) + "</div>"; }
 function oNew() {
   F = { ph: [], sv: [], who: boss() ? [] : [S.me], plan: "480" };
@@ -407,12 +412,12 @@ function timeline(j) {
 function oDet(id, keep) {
   var j = job(id); if (!j) return toast(T("k_404"));
   var a = j.st === "active", y = keep ? $("#sheet").scrollTop : 0, side = function (l, t, no) { return "<figure><figcaption>" + t + "</figcaption>" + (l.length ? l.map(function (r) { return '<button type="button" class="th" data-act="zoom" data-ref="' + esc(r) + '" aria-label="' + T("openPhoto") + '">' + pic(r) + "</button>"; }).join("") : '<div class="none">' + no + "</div>") + "</figure>"; };
-  var h = '<p style="margin:-6px 0 14px">' + plate(j.plate) + "</p>";
+  var h = '<p style="margin:0 0 12px">' + ident(j) + "</p>";
   h += a ? '<div class="box" data-tj="' + j.id + '">' + timer(j) + reqBox(j) + (can(j) ? actions(j) : '<p class="ro">' + T("ro") + "</p>") + "</div>"
     : '<div class="box">' + resPill(j) + '<p style="margin-top:8px">' + T("workedP", dur(worked(j)), dur(total(j))) + "</p></div>";
   h += '<h2 class="h2">' + T("steps") + '</h2><div class="box pad0">' + j.steps.map(function (s, i) { return '<button type="button" class="chk' + (s.at ? " on" : "") + '" data-act="step" data-id="' + j.id + '" data-i="' + i + '" role="checkbox" aria-checked="' + !!s.at + '"' + (a && can(j) ? "" : " disabled") + "><i>" + ic('<path d="M20 7 10 17l-5-5"/>') + "</i><span>" + T(s.t) + "</span>" + (s.at ? "<small>" + esc(un(s.by)) + ", " + hm(s.at) + "</small>" : "") + "</button>"; }).join("") + "</div>";
   h += '<h2 class="h2">' + T("ba") + '</h2><div class="ba">' + side(j.in, T("before"), T("noPh")) + side(j.out, T("after"), T(a ? "phLater" : "noPh")) + "</div>";
-  h += '<h2 class="h2">' + T("about") + '</h2><div class="box"><dl class="kv">' + [["works", sv(j.sv)], ["workers", names(j.who)], ["norm", dur(j.plan * MIN)], ["extra", extMin(j) ? "+" + dur(extMin(j) * MIN) : T("none")], ["pauses", j.pauses.length ? dur(pausedMs(j, j.endAt || Date.now())) : T("none")]].map(function (x) { return "<dt>" + T(x[0]) + "</dt><dd>" + esc(x[1]) + "</dd>"; }).join("") + "</dl></div>";
+  h += '<h2 class="h2">' + T("about") + '</h2><div class="box"><dl class="kv">' + (j.vin ? '<dt>VIN</dt><dd><button type="button" class="vin-c" data-act="copy" data-v="' + esc(j.vin) + '" aria-label="' + T("copy") + ': ' + esc(j.vin) + '">' + esc(j.vin) + I.copy + "</button></dd>" : "") + [["works", sv(j.sv)], ["workers", names(j.who)], ["norm", dur(j.plan * MIN)], ["extra", extMin(j) ? "+" + dur(extMin(j) * MIN) : T("none")], ["pauses", j.pauses.length ? dur(pausedMs(j, j.endAt || Date.now())) : T("none")]].map(function (x) { return "<dt>" + T(x[0]) + "</dt><dd>" + esc(x[1]) + "</dd>"; }).join("") + "</dl></div>";
   h += '<h2 class="h2">' + T("history") + "</h2>" + timeline(j);
   if (a && can(j)) h += '<div class="row2" style="margin-top:14px"><button type="button" class="btn" data-act="edit" data-id="' + j.id + '">' + T("edit") + '</button><button type="button" class="btn bad" data-act="cancel" data-id="' + j.id + '">' + T("cancel") + "</button></div>";
   if (!a && boss()) h += '<button type="button" class="btn wide" style="margin-top:14px" data-act="reopen" data-id="' + j.id + '">' + T("reopen") + "</button>";
@@ -453,26 +458,28 @@ var DO = {
   zoom: function (d) { var l = $("#lb"); l.innerHTML = pic(d.ref); l.classList.add("on"); if (!hist) { hist = true; history.pushState({ s: 1 }, ""); } },
   "lb-close": function () { $("#lb").classList.remove("on"); if (!sheet && hist) { hist = false; skipPop = true; history.back(); } },
   "s-new": function () {
-    var pl = val("#f-pl").toUpperCase(), mo = val("#f-mo"), m = hoursIn();
-    if (!pl && !mo) return err(T("e_id"));
+    var pl = val("#f-pl").toUpperCase(), mo = val("#f-mo"), vn = vinIn(), m = hoursIn();
+    if (!pl && !mo && !vn) return err(T("e_id"));
+    if (!vinOk(vn)) return err(T("e_vin"));
     if (F.busy) return err(T("e_wait"));
     if (!F.ph.length) return err(T("e_in"));
     if (!F.sv.length) return err(T("e_sv"));
     if (!F.who.length) return err(T("e_who"));
     if (!m) return err(T("e_min"));
-    var j = mk({ plate: pl, model: mo, sv: SERVICES.filter(function (s) { return F.sv.indexOf(s) >= 0; }), who: F.who.slice(), plan: m, in: F.ph, note: val("#f-note"), by: S.me });
+    var j = mk({ plate: pl, vin: vn, model: mo, sv: SERVICES.filter(function (s) { return F.sv.indexOf(s) >= 0; }), who: F.who.slice(), plan: m, in: F.ph, note: val("#f-note"), by: S.me });
     F.ph = []; S.D.jobs.push(j); notify(others(j), "n_new", { whos: j.who, plan: m }, j.id); S.tab = "jobs"; fin(T("k_run", when(due(j, Date.now()))));
   },
   "s-edit": function () {
-    var j = job(F.id), pl = val("#f-pl").toUpperCase(), mo = val("#f-mo"), m = boss() ? hoursIn() : j.plan;
-    if (!pl && !mo) return err(T("e_id"));
+    var j = job(F.id), pl = val("#f-pl").toUpperCase(), mo = val("#f-mo"), vn = vinIn(), m = boss() ? hoursIn() : j.plan;
+    if (!pl && !mo && !vn) return err(T("e_id"));
+    if (!vinOk(vn)) return err(T("e_vin"));
     if (!F.sv.length) return err(T("e_sv"));
     if (!F.who.length) return err(T("e_who"));
     if (!m) return err(T("e_min"));
     var same = function (a, b) { return a.slice().sort().join() === b.slice().sort().join(); };
-    if (pl === j.plate && mo === j.model && m === j.plan && same(F.who, j.who) && same(F.sv, j.sv)) return close();
+    if (pl === j.plate && mo === j.model && vn === (j.vin || "") && m === j.plan && same(F.who, j.who) && same(F.sv, j.sv)) return close();
     if (!same(F.sv, j.sv)) { var old = j.steps; j.sv = SERVICES.filter(function (s) { return F.sv.indexOf(s) >= 0; }); j.steps = steps(j.sv).map(function (s) { return old.filter(function (o) { return o.t === s.t; })[0] || s; }); }
-    var was = j.who; j.plate = pl; j.model = mo; j.who = F.who.slice(); j.plan = m; j.log.push({ at: Date.now(), t: "hEdit", b: S.me });
+    var was = j.who; j.plate = pl; j.vin = vn; j.model = mo; j.who = F.who.slice(); j.plan = m; j.log.push({ at: Date.now(), t: "hEdit", b: S.me });
     notify(was.concat(j.who, [bossId()]), "n_edit", { who: S.me }, j.id); fin(T("k_edit"));
   },
   "s-pause": function () { if (!F.why) return err(T("e_why")); var j = job(F.id); if (!openPause(j)) j.pauses.push({ from: Date.now(), to: 0, why: F.why, by: S.me }); fin(T("k_pause")); },
@@ -495,6 +502,7 @@ var DO = {
   "s-cancel": function () { if (!F.why) return err(T("e_why")); var j = job(F.id); endPause(j); dropReq(j); j.endAt = Date.now(); j.endBy = S.me; j.endNote = F.why; j.st = "cancel"; notify(others(j), "n_canc", { why: F.why }, j.id); fin(T("k_canc")); },
   logout: function () { S.me = null; pick = null; ls("elite.me", null); render(); scrollTo(0, 0); },
   lang: function (d) { lang = d.v; ls("elite.lang", lang); render(); },
+  copy: function (d) { var no = function () { toast(d.v); }; try { navigator.clipboard.writeText(d.v).then(function () { toast(T("k_copy")); }, no); } catch (e) { no(); } },
   staff: oStaff, "st-edit": function (d) { if (boss()) oStaffEdit(d.v); },
   "s-staff": function () {
     var n = val("#f-nm"), p = val("#f-pin"); if (!boss()) return;
@@ -530,7 +538,7 @@ document.addEventListener("change", function (ev) {
     .then(function () { if (F === form && $("#pp")) { $("#pp").outerHTML = picker(); err(""); } });
 });
 document.addEventListener("submit", function (ev) { ev.preventDefault(); login(); });
-document.addEventListener("input", function (ev) { if (ev.target.id === "pin" && ev.target.value.length === 4 && pick) login(); });
+document.addEventListener("input", function (ev) { if (ev.target.id === "f-vin") { var v = vinIn(), n = $("#vin-n"); n.textContent = v ? v.length + "/17" : ""; n.className = "mono " + (!v ? "" : vinOk(v) ? "c-ok" : v.length > 17 || /[^A-HJ-NPR-Z0-9]/.test(v) ? "c-bad" : "muted"); } if (ev.target.id === "pin" && ev.target.value.length === 4 && pick) login(); });
 document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") { if ($("#lb").classList.contains("on")) DO["lb-close"](); else close(); } });
 function login() {
   if (!pick) { $("#lerr").textContent = T("pickWho"); return; }

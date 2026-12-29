@@ -66,8 +66,16 @@ h1,h2,h3,p{margin:0}
 .c-main{flex:1;min-width:0}
 .c-main b{display:block;font-weight:800;font-size:16.5px;letter-spacing:-.2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .c-sub{display:block;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.plate{display:inline-block;font:700 12.5px/1 var(--mono);background:var(--ink);color:#0E0F11;border-radius:6px;padding:5px 7px;margin:3px 0;white-space:nowrap}
-.plate.no{background:var(--s2);color:var(--muted);font-family:inherit}
+.plate{display:inline-flex;align-items:stretch;height:28px;background:#fff;color:#0E0F11;border-radius:6px;box-shadow:inset 0 0 0 1.5px #0E0F11,0 0 0 1.5px #fff;overflow:hidden;margin:4px 2px;white-space:nowrap;vertical-align:middle}
+.eu{font-style:normal;display:block;flex:none;width:17px;background:#003399}
+.eu svg{display:block;width:100%;height:100%}
+.plate b,.c-main .plate b{display:block;font:700 15.5px/28px var(--mono);letter-spacing:.02em;padding:0 8px 0 7px}
+.plate.no{height:auto;background:var(--s2);color:var(--muted);box-shadow:none;font-size:12.5px;font-weight:600;padding:4px 8px}
+.pl-in{display:flex;border-radius:14px;overflow:hidden;background:#fff}
+.pl-in:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+.pl-in .eu{width:31px}
+.pl-in .inp{border:0;border-radius:0;background:#fff;color:#0E0F11;min-width:0;font-size:18px;padding:12px 8px;outline:0}
+.pl-in .inp::placeholder{color:#7C848C}
 .pill{display:inline-block;font-size:12.5px;font-weight:700;line-height:1.3;border-radius:999px;padding:4px 10px;white-space:nowrap;background:var(--s2);color:var(--ink)}
 .pill.ok{background:var(--ok-bg);color:var(--ok)}
 .pill.warn{background:var(--warn-bg);color:var(--warn)}
@@ -212,3 +220,9 @@ textarea.inp{min-height:78px;resize:vertical;display:block}
 .toast.on{opacity:1;transform:none}
 @media (max-width:370px){.tm .big{font-size:32px}.row3{grid-template-columns:1fr 1fr}.row3 .btn:last-child{grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.plate.no.vin{font:700 12px/1.5 var(--mono);color:var(--ink);letter-spacing:.01em}
+.vin-in{position:relative}
+.vin-in .inp{font-family:var(--mono);font-weight:700;text-transform:uppercase;padding-right:66px}
+.vin-in span{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:13px}
+.vin-c{display:inline-flex;align-items:center;gap:8px;border:0;background:none;padding:10px 0;margin:-10px 0;font:700 13.5px var(--mono);color:var(--ink)}
+.vin-c svg{width:17px;height:17px;color:var(--muted);flex:none}
