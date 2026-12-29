@@ -2,7 +2,7 @@
 window.EliteDesk = function (A) {
 "use strict";
 var S = A.S, T = A.T, esc = A.esc, I = A.I, MIN = 6e4, H = 36e5, DAY = 864e5, INV = A.INV;
-var TABS = ["home", "jobs", "team", "inv", "rep", "me"], q = "", flt = "act";
+var OF = A.OF, TABS = ["home", "jobs", "team", "hours", "inv", "clients", "prices", "rep", "stmt", "law", "me"], q = "", flt = "act";
 function on() { return A.boss() && innerWidth >= 1000; }
 function pad(n) { return (n < 10 ? "0" : "") + n; }
 function hrs(ms) { var m = Math.round(ms / MIN); return Math.floor(m / 60) + ":" + pad(m % 60); }
@@ -23,10 +23,10 @@ function stPill(j, now) { if (A.pend(j)) return '<span class="pill warn">' + T("
 /* ---------- каркас ---------- */
 function render() {
   var tab = TABS.indexOf(S.tab) >= 0 ? S.tab : "home", u = A.unread(), d = new Date(); S.tab = tab;
-  var cnt = { jobs: A.active().length, inv: INV.late().length };
-  return '<div class="dk"><aside class="dk-side">' + I.logo + '<p class="dk-sub">' + T("dkName") + '</p><nav aria-label="' + T("dkName") + '">' + TABS.map(function (x) { return '<button type="button" data-act="tab" data-v="' + x + '"' + (x === tab ? ' aria-current="page"' : "") + ">" + I[x] + "<span>" + T(x) + "</span>" + (cnt[x] ? '<i class="' + (x === "inv" ? "bad" : "") + '">' + cnt[x] + "</i>" : "") + "</button>"; }).join("") +
+  var cnt = { jobs: A.active().length, inv: INV.late().length, law: OF.bad() };
+  return '<div class="dk"><aside class="dk-side">' + I.logo + '<p class="dk-sub">' + T("dkName") + '</p><nav aria-label="' + T("dkName") + '">' + TABS.map(function (x) { return '<button type="button" data-act="tab" data-v="' + x + '"' + (x === tab ? ' aria-current="page"' : "") + ">" + I[x] + "<span>" + T(x) + "</span>" + (cnt[x] ? '<i class="' + (x === "inv" || x === "law" ? "bad" : "") + '">' + cnt[x] + "</i>" : "") + "</button>"; }).join("") +
     '</nav><div class="dk-me"><b>' + esc(A.un(S.me)) + "</b><small>" + T("boss") + '</small><button type="button" class="btn wide" data-act="logout">' + T("dkOut") + '</button></div></aside><main class="dk-main"><header class="dk-top"><div><h1>' + T(tab) + "</h1><p>" + T("ld", T("WD")[d.getDay()], d.getDate(), T("MO")[d.getMonth()]) + '</p></div><button type="button" class="icon-btn" data-act="notes" aria-label="' + T("notesNew", u) + '">' + I.bell + (u ? '<span class="badge">' + u + "</span>" : "") + '</button><button type="button" class="btn" data-act="v-new">' + I.inv + T("vNew") + '</button><button type="button" class="btn pri" data-act="new">' + I.plus + T("accept") + "</button></header>" +
-    ({ home: over, jobs: jobs, team: team, inv: INV.desk, rep: rep, me: function () { return '<div class="dk-set">' + A.vMe() + "</div>"; } })[tab]() + '<p class="dk-foot">' + T("dkLocal") + "</p></main></div>";
+    ({ home: over, jobs: jobs, team: team, inv: INV.desk, rep: rep, me: function () { return '<div class="dk-set">' + A.vMe() + "</div>"; } }[tab] || function () { return '<div class="dk-ofc o-' + tab + '">' + OF.views[tab]() + "</div>"; })() + '<p class="dk-foot">' + T("dkLocal") + "</p></main></div>";
 }
 function kpi(k, v, c, sub, tab) { return '<button type="button" class="kpi" data-act="tab" data-v="' + tab + '"><span>' + T(k) + '</span><b class="' + (c || "") + '">' + v + "</b><em>" + (sub || "&nbsp;") + "</em></button>"; }
 

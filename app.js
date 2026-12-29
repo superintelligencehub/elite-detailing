@@ -4,7 +4,7 @@
 var MIN = 6e4, H = 36e5, DAY = 864e5, TOL = 10, KEY = "elite.v1";
 /* Люди: руководитель меняет имена и PIN в настройках; в работах хранится id, поэтому новое имя видно везде */
 var USERS0 = [{ id: "u3", n: "Linards", p: "3333" }, { id: "u4", n: "Vlads", p: "4444" }, { id: "u1", n: "Ritvars", p: "1111" }, { id: "u7", n: "Marks", p: "7777" }, { id: "u6", n: "Dāvis", p: "6666" }, { id: "u5", n: "Karīna", p: "5555" }, { id: "u2", n: "Maksims", p: "2222" }, { id: "u0", n: "Jānis", p: "0000", boss: 1 }];
-var SERVICES = ["wash", "polish", "interior", "ceramic", "repair", "engine"];
+var SERVICES = ["wash", "polish", "interior", "ceramic", "film", "care", "repair", "engine"];
 var PRESETS = [{ id: "pre", h: 12, s: ["wash", "polish", "interior", "engine"] }, { id: "pol", h: 8, s: ["wash", "polish"] }, { id: "int", h: 6, s: ["interior"] }, { id: "cer", h: 10, s: ["wash", "ceramic"] }];
 var R_EXT = ["dirt", "scratch", "client", "hidden", "mats", "other"];
 var R_PAUSE = ["lunch", "shift", "part", "urgent", "other"];
@@ -36,11 +36,12 @@ function openDb() {
     } catch (e) { res(); }
   });
 }
-function savePhoto(data) {
+function savePhoto(data) { /* сжатая картинка или подпись */
   var id = "ph" + uid(); PH[id] = data;
   try { if (db) db.transaction("p", "readwrite").objectStore("p").put(data, id); } catch (e) {}
   return id;
 }
+function putPhoto(data, id) { if (!id) return savePhoto(data); PH[id] = data; try { if (db) db.transaction("p", "readwrite").objectStore("p").put(data, id); } catch (e) {} return id; }
 function dropPhoto(id) { delete PH[id]; try { if (db) db.transaction("p", "readwrite").objectStore("p").delete(id); } catch (e) {} }
 function shrink(file) {
   return new Promise(function (res, rej) {
@@ -58,7 +59,7 @@ function shrink(file) {
 function pic(ref) { return PH[ref] ? '<img src="' + esc(PH[ref]) + '" alt="' + T("photo") + '">' : '<span class="noimg">' + I.cam + "</span>"; }
 function thumb(j, ref) {
   if (PH[ref]) return pic(ref);
-  var k = ["ceramic", "polish", "interior", "repair", "engine", "wash"].filter(function (x) { return j.sv.indexOf(x) >= 0; })[0] || "wash";
+  var k = ["film", "ceramic", "polish", "interior", "repair", "care", "engine", "wash"].filter(function (x) { return j.sv.indexOf(x) >= 0; })[0] || "wash";
   return '<span class="noimg job">' + I[k] + "</span>";
 }
 function phBtn(r) { return PH[r] ? '<button type="button" class="th" data-act="zoom" data-ref="' + esc(r) + '" aria-label="' + T("openPhoto") + '">' + pic(r) + "</button>" : '<span class="th">' + pic(r) + "</span>"; }
@@ -205,6 +206,13 @@ var I = {
   polish: ic('<path d="M10.500 4l2 5.500L18 11.500l-5.500 2-2 5.500-2-5.500L3 11.500l5.500-2z"/><path d="M18.500 3.500v4M16.500 5.500h4M19 16.500v3M17.500 18h3"/>'),
   interior: ic('<path d="M7.600 3.500h2.300c.800 0 1.400.500 1.500 1.300L12.500 13H8.300L6.300 5.200c-.200-.900.400-1.700 1.300-1.700z"/><path d="M8.300 13l.900 3.500h7.600a1.750 1.750 0 0 0 0-3.500h-4.300M10 16.500v4M16 16.500v4"/>'),
   ceramic: ic('<path d="M12 3l7.500 2.800v5.700c0 4.600-3.200 7.900-7.500 9.500-4.300-1.600-7.500-4.900-7.500-9.500V5.800z"/><path d="M8.800 12l2.300 2.300 4.300-4.500"/>'),
+  film: ic('<path d="M4 6.500C4 5.100 5.300 4 7 4s3 1.100 3 2.500V20c-3.500 0-6-1.500-6-3z"/><path d="M7 4h11a2 2 0 0 1 2 2v9.500c0 1-.8 1.800-1.800 1.800H10"/><path d="M14 8.500h3M14 12h3"/>'),
+  care: ic('<path d="M9 9.500h6V20a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/><path d="M10 9.500V6.500h4v3M10 6.500V4h5l2 1.500"/><path d="M20 4.500h.01M20 8h.01M9 14h6"/>'),
+  clients: ic('<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500a7.500 7.500 0 0 1 15 0"/>'),
+  prices: ic('<path d="M3.500 12.500V4.500a1 1 0 0 1 1-1h8l8 8a1.400 1.400 0 0 1 0 2l-7 7a1.400 1.400 0 0 1-2 0z"/><circle cx="8" cy="8" r="1.300"/>'),
+  hours: ic('<rect x="3.500" y="5" width="17" height="15.500" rx="2"/><path d="M3.500 9.500h17M8 3v4M16 3v4M12 12.500v3l2 1"/>'),
+  stmt: ic('<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 17v-2M12.500 17v-5M16 17v-3.500"/>'),
+  law: ic('<path d="M12 4v16M7 20h10M5 7h14M12 4a1.500 1.500 0 1 0 0-.01"/><path d="M5 7l-2.500 6a2.700 2.700 0 0 0 5 0zM19 7l-2.500 6a2.700 2.700 0 0 0 5 0z"/>'),
   repair: ic('<rect x="4" y="3.500" width="13" height="5.500" rx="1.500"/><path d="M17 6.250h2.500v5.250H12v3"/><rect x="10.400" y="14.500" width="3.200" height="6" rx="1"/>'),
   engine: ic('<path d="M7 8.500h6.500l2 2H18V9h2.500v8H18v-1.500h-2.500l-2 2.500H9l-2.500-2.500H4v-5h1.500z"/><path d="M10 8.500V5.500M7.500 5.500h5"/>'),
   home: ic('<rect x="3.500" y="3.500" width="7" height="8" rx="1.500"/><rect x="13.500" y="3.500" width="7" height="5" rx="1.500"/><rect x="13.500" y="11.500" width="7" height="9" rx="1.500"/><rect x="3.500" y="14.500" width="7" height="6" rx="1.500"/>'),
@@ -252,9 +260,12 @@ function head() {
   return '<header class="top">' + I.logo + '<span class="usr">' + esc(un(S.me)) + '</span><button type="button" class="icon-btn" data-act="notes" aria-label="' + T("notesNew", u) + '">' + I.bell + (u ? '<span class="badge">' + u + "</span>" : "") + "</button></header>";
 }
 function seg(act, items, cur) { return '<div class="seg" role="group">' + items.map(function (x) { return '<button type="button" data-act="' + act + '" data-v="' + x[0] + '" aria-pressed="' + (x[0] === cur) + '">' + x[1] + "</button>"; }).join("") + "</div>"; }
+/* экраны второй ступени: на телефоне это переключатель внутри раздела */
+var PAR = { clients: "inv", prices: "inv", hours: "team", stmt: "rep", law: "me" }, SUB = { inv: [["inv", "inv"], ["clients", "clients"], ["prices", "prices"]], team: [["team", "tNow"], ["hours", "hours"]], rep: [["rep", "tWorks"], ["stmt", "stmt"]] };
+function subs() { var p = PAR[S.tab] || S.tab; return boss() && SUB[p] ? seg("tab", SUB[p].map(function (x) { return [x[0], T(x[1])]; }), S.tab) : ""; }
 function nav() {
-  var it = boss() ? ["jobs", "team", "inv", "rep", "me"] : ["jobs", "done", "me"];
-  return '<nav class="nav" ><div>' + it.map(function (x) { return '<button type="button" data-act="tab" data-v="' + x + '"' + (S.tab === x ? ' aria-current="page"' : "") + ">" + I[x] + T(x) + "</button>"; }).join("") + "</div></nav>";
+  var it = boss() ? ["jobs", "team", "inv", "rep", "me"] : ["jobs", "done", "hours", "me"], cur = PAR[S.tab] && boss() ? PAR[S.tab] : S.tab;
+  return '<nav class="nav" ><div>' + it.map(function (x) { return '<button type="button" data-act="tab" data-v="' + x + '"' + (cur === x ? ' aria-current="page"' : "") + ">" + I[x] + T(x === "hours" ? "hoursS" : x) + "</button>"; }).join("") + "</div></nav>";
 }
 function active() { var t = Date.now(); return S.D.jobs.filter(function (j) { return j.st === "active"; }).sort(function (a, b) { return (!!openPause(a) - !!openPause(b)) || left(a, t) - left(b, t); }); }
 function finished() { return S.D.jobs.filter(function (j) { return j.st !== "active"; }).sort(function (a, b) { return b.endAt - a.endAt; }); }
@@ -290,7 +301,7 @@ function vJobs() {
   var a = active(), t = Date.now(), over = a.filter(function (j) { return kind(j, t) === "bad"; }).length, rq = a.filter(pend).length, pz = a.filter(openPause).length;
   var list = !boss() && S.mine ? a.filter(isMine) : a;
   var d = new Date();
-  var h = installCard() + '<p class="date">' + T("ld", T("WD")[d.getDay()], d.getDate(), T("MO")[d.getMonth()]) + '</p><h1 class="title">' + T("inWork") + "</h1>";
+  var h = installCard() + OF.pvCard() + OF.shCard() + '<p class="date">' + T("ld", T("WD")[d.getDay()], d.getDate(), T("MO")[d.getMonth()]) + '</p><h1 class="title">' + T("inWork") + "</h1>";
   h += '<div class="stats"><div class="stat"><b>' + a.length + "</b><span>" + (pz ? T("totalPause", pz) : T("total")) + '</span></div><div class="stat"><b class="' + (rq ? "c-warn" : "") + '">' + rq + '</b><span>' + T("askTime") + '</span></div><div class="stat"><b class="' + (over ? "c-bad" : "") + '">' + over + "</b><span>" + T("overdue") + "</span></div></div>";
   h += '<button type="button" class="btn pri xl" data-act="new">' + I.cam + T("accept") + "</button>";
   if (!boss()) h += seg("mine", [["1", T("mine")], ["0", T("all")]], S.mine ? "1" : "0");
@@ -331,11 +342,16 @@ function vMe() {
   var p = "Notification" in window ? Notification.permission : "none";
   return '<h1 class="title">' + T("me") + '</h1><div class="stack" style="margin-top:14px"><div class="panel"><b style="font-size:18px">' + esc(un(S.me)) + '</b><p class="muted">' + T(boss() ? "roleBoss" : "roleWorker") + "</p></div>" +
     '<div class="panel"><b>' + T("lang") + "</b>" + '<div class="seg" role="group" style="margin:10px 0 0;background:var(--bg)">' + LANGS.map(function (x) { return '<button type="button" lang="' + x[0] + '" data-act="lang" data-v="' + x[0] + '" aria-pressed="' + (x[0] === lang) + '">' + x[1] + "</button>"; }).join("") + "</div></div>" +
-    (boss() ? '<div class="panel"><b>' + T("staff") + '</b><p class="muted" style="margin:4px 0 12px">' + T("staffB") + '</p><button type="button" class="btn wide" data-act="staff">' + T("staffBtn") + '</button></div><div class="panel"><b>' + T("coT") + '</b><p class="muted" style="margin:4px 0 12px">' + T("coB") + '</p><button type="button" class="btn wide" data-act="co">' + T("coBtn") + "</button></div>" : "") +
+    (boss() ? '<div class="panel"><b>' + T("staff") + '</b><p class="muted" style="margin:4px 0 12px">' + T("staffB") + '</p><button type="button" class="btn wide" data-act="staff">' + T("staffBtn") + '</button></div><div class="panel"><b>' + T("coT") + '</b><p class="muted" style="margin:4px 0 12px">' + T("coB") + '</p><button type="button" class="btn wide" data-act="co">' + T("coBtn") + "</button></div>" + (DK.on() ? "" : '<div class="panel"><b>' + T("law") + (OF.bad() ? ' <span class="pill bad">' + T("lawBad", OF.bad()) + "</span>" : "") + '</b><p class="muted" style="margin:4px 0 12px">' + T("lawPan") + '</p><button type="button" class="btn wide" data-act="tab" data-v="law">' + T("lawBtn") + "</button></div>") : '<div class="panel"><b>' + T("pvT") + '</b><button type="button" class="btn wide" style="margin-top:12px" data-act="pv-w">' + T("pvRead") + "</button></div>") +
     '<div class="panel"><b>' + T("push") + '</b><p class="muted" style="margin:4px 0 ' + (p === "granted" || p === "default" ? 12 : 0) + 'px">' + T({ granted: "pushOn", denied: "pushNo", none: "pushNone" }[p] || "pushAsk") + "</p>" +
     (p === "granted" ? '<button type="button" class="btn wide" data-act="n-test">' + T("pushTest") + "</button>" : p === "default" ? '<button type="button" class="btn pri wide" data-act="n-on">' + T("pushBtn") + "</button>" : "") + "</div>" + install() +
     '<button type="button" class="btn wide" data-act="logout">' + T("logout") + "</button>" + (boss() ? '<button type="button" class="btn bad wide" data-act="reset">' + T("clear") + "</button>" : "") +
     '<p class="muted" style="font-size:13px;text-align:center">' + T("ver") + "</p></div>";
+}
+function body() {
+  var t = S.tab, w = !boss(); if (w && ["jobs", "done", "hours", "me"].indexOf(t) < 0) t = "jobs";
+  if (OF.views[t]) return (t === "law" ? '<button type="button" class="lnk bk" data-act="tab" data-v="me">‹ ' + T("me") + "</button>" : "") + '<h1 class="title" style="margin-bottom:14px">' + T(t) + "</h1>" + OF.views[t]();
+  return ({ jobs: vJobs, done: vDone, team: vTeam, rep: vRep, me: vMe, inv: INV.view }[t] || vJobs)();
 }
 function render() {
   document.documentElement.lang = lang;
@@ -343,11 +359,11 @@ function render() {
   var y = scrollY;
   var dk = DK.on(); document.body.classList.toggle("desk", dk);
   if (dk) { $("#app").innerHTML = DK.render(); scrollTo(0, y); return tick(); }
-  $("#app").innerHTML = '<div class="wrap">' + head() + "<main>" + ({ jobs: vJobs, done: vDone, team: vTeam, rep: vRep, me: vMe, inv: INV.view }[boss() || (S.tab !== "inv" && S.tab !== "rep" && S.tab !== "team") ? S.tab : "jobs"] || vJobs)() + "</main></div>" + nav();
+  $("#app").innerHTML = '<div class="wrap">' + head() + "<main>" + subs() + body() + "</main></div>" + nav();
   scrollTo(0, y); tick();
 }
 function tick() {
-  var t = Date.now();
+  var t = Date.now(); OF.tick();
   document.querySelectorAll("[data-tj]").forEach(function (el) {
     var j = job(el.getAttribute("data-tj")); if (!j || j.st !== "active") return;
     var k = kind(j, t), l = left(j, t), q = function (s) { return el.querySelector(s); };
@@ -391,9 +407,9 @@ var OWN = function () { return '<input class="inp" id="f-min" style="margin-top:
 function idFields(j) { return '<div class="row2"><div class="fld"><label class="lb1" for="f-pl">' + T("plate") + '</label><div class="pl-in">' + EU + '<input class="inp pl" id="f-pl" maxlength="12" autocomplete="off" placeholder="AB-1234" value="' + esc(j ? j.plate : "") + '"></div></div><div class="fld"><label class="lb1" for="f-mo">' + T("model") + '</label><input class="inp" id="f-mo" maxlength="40" autocomplete="off" placeholder="Volvo XC60" value="' + esc(j ? j.model : "") + '"></div></div><div class="fld"><label class="lb1" for="f-vin">VIN <small>' + T("vinHint") + '</small></label><div class="vin-in"><input class="inp" id="f-vin" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="WVWZZZ…" value="' + esc(j && j.vin || "") + '"><span id="vin-n" class="mono"></span></div></div>'; }
 function hint(k) { return '<div class="hint" style="margin-bottom:12px">' + T(k) + "</div>"; }
 function oNew() {
-  F = { ph: [], sv: [], who: boss() ? [] : [S.me], plan: "480" };
+  F = OF.dealF({ ph: [], sv: [], who: boss() ? [] : [S.me], plan: "480" });
   show(T("newT"), fld(T("preset"), '<div class="pre">' + PRESETS.map(function (p) { return '<button type="button" class="chip" data-act="preset" data-v="' + p.id + '" aria-pressed="false">' + T("p_" + p.id) + "<small>" + p.h + " " + T("h") + "</small></button>"; }).join("") + "</div>") +
-    idFields() + fld(T("phIn"), picker(), T("min1")) + fld(T("what"), chips("sv", SERVICES, [], true)) + fld(T("whoW"), chips("who", people(masters()), F.who, true)) +
+    idFields() + fld(T("phIn"), picker(), T("min1")) + OF.deal() + fld(T("what"), chips("sv", SERVICES, [], true)) + fld(T("whoW"), chips("who", people(masters()), F.who, true)) +
     fld(T("plan"), chips("plan", hrs(), F.plan) + OWN()) + fld(T("comment"), area(T("commentPh")), T("opt")) + foot("s-new", T("start")), { t: "f" });
 }
 function oEdit(j) {
@@ -445,6 +461,7 @@ function oDet(id, keep) {
   var h = '<p style="margin:0 0 12px">' + ident(j) + "</p>";
   h += a ? '<div class="box" data-tj="' + j.id + '">' + timer(j) + reqBox(j) + (can(j) ? actions(j) : '<p class="ro">' + T("ro") + "</p>") + "</div>"
     : '<div class="box">' + resPill(j) + '<p style="margin-top:8px">' + T("workedP", dur(worked(j)), dur(total(j))) + "</p></div>";
+  h += OF.dealBox(j);
   h += '<h2 class="h2">' + T("steps") + '</h2><div class="box pad0">' + j.steps.map(function (s, i) { return '<button type="button" class="chk' + (s.at ? " on" : "") + '" data-act="step" data-id="' + j.id + '" data-i="' + i + '" role="checkbox" aria-checked="' + !!s.at + '"' + (a && can(j) ? "" : " disabled") + "><i>" + ic('<path d="M20 7 10 17l-5-5"/>') + "</i><span>" + T(s.t) + "</span>" + (s.at ? "<small>" + esc(un(s.by)) + ", " + hm(s.at) + "</small>" : "") + "</button>"; }).join("") + "</div>";
   h += '<h2 class="h2">' + T("ba") + '</h2><div class="ba">' + side(j.in, T("before"), T("noPh")) + side(j.out, T("after"), T(a ? "phLater" : "noPh")) + "</div>";
   h += '<h2 class="h2">' + T("about") + '</h2><div class="box"><dl class="kv">' + (j.vin ? '<dt>VIN</dt><dd><button type="button" class="vin-c" data-act="copy" data-v="' + esc(j.vin) + '" aria-label="' + T("copy") + ': ' + esc(j.vin) + '">' + esc(j.vin) + I.copy + "</button></dd>" : "") + [["works", sv(j.sv)], ["workers", names(j.who)], ["norm", dur(j.plan * MIN)], ["extra", extMin(j) ? "+" + dur(extMin(j) * MIN) : T("none")], ["pauses", j.pauses.length ? dur(pausedMs(j, j.endAt || Date.now())) : T("none")]].map(function (x) { return "<dt>" + T(x[0]) + "</dt><dd>" + esc(x[1]) + "</dd>"; }).join("") + "</dl></div>";
@@ -496,9 +513,9 @@ var DO = {
     if (!F.ph.length) return err(T("e_in"));
     if (!F.sv.length) return err(T("e_sv"));
     if (!F.who.length) return err(T("e_who"));
-    if (!m) return err(T("e_min"));
+    if (!m) return err(T("e_min")); var de = OF.dealErr(); if (de) return err(de);
     var j = mk({ plate: pl, vin: vn, model: mo, sv: SERVICES.filter(function (s) { return F.sv.indexOf(s) >= 0; }), who: F.who.slice(), plan: m, in: F.ph, note: val("#f-note"), by: S.me });
-    F.ph = []; S.D.jobs.push(j); notify(others(j), "n_new", { whos: j.who, plan: m }, j.id); S.tab = "jobs"; fin(T("k_run", when(due(j, Date.now()))));
+    F.ph = []; OF.dealSave(j); S.D.jobs.push(j); notify(others(j), "n_new", { whos: j.who, plan: m }, j.id); S.tab = "jobs"; fin(T("k_run", when(due(j, Date.now()))));
   },
   "s-edit": function () {
     var j = job(F.id), pl = val("#f-pl").toUpperCase(), mo = val("#f-mo"), vn = vinIn(), m = boss() ? hoursIn() : j.plan;
@@ -543,12 +560,17 @@ var DO = {
     save(); render(); oStaff(); toast(T("k_edit"));
   },
   "st-del": function () { var u = boss() && user(F.uid); if (!u || u.boss) return; if (active().some(function (j) { return j.who.indexOf(u.id) >= 0; })) return err(T("e_busy")); u.off = 1; save(); render(); oStaff(); toast(T("k_edit")); },
-  reset: function () { if (boss()) show(T("clearT"), '<p style="margin-bottom:16px">' + T("clearB") + '</p><div class="stack"><button type="button" class="btn bad" data-act="s-reset" data-v="0">' + T("clear0") + '</button><button type="button" class="btn bad" data-act="s-reset" data-v="1">' + T("clear1") + '</button><button type="button" class="btn" data-act="close">' + T("keep") + "</button></div>"); },
+  reset: function () { if (boss()) show(T("clrT"), '<p style="margin-bottom:16px">' + T("clrB") + '</p><div class="stack"><button type="button" class="btn" data-act="s-reset" data-v="demo">' + T("clrDemo") + '</button><button type="button" class="btn bad" data-act="s-reset" data-v="0">' + T("clrAll") + '</button><button type="button" class="btn bad" data-act="s-reset" data-v="1">' + T("clrSeed") + '</button><button type="button" class="btn" data-act="close">' + T("keep") + "</button></div>"); },
   "s-reset": function (d) {
-    if (!boss()) return; Object.keys(PH).forEach(dropPhoto); var us = S.D.users, n = seed();
-    if (d.v === "0") { n.jobs = []; n.notes = []; }
-    USERS0.forEach(function (u) { var x = us.filter(function (y) { return y.id === u.id; })[0]; if (x && x.off && d.v === "1") x.off = 0; });
-    n.users = us; n.co = S.D.co; S.D = n; fin(T("clearedOk")); watch();
+    if (!boss()) return; var o = S.D, own = function (x) { return !x.demo; }, n;
+    if (d.v === "demo") {
+      o.jobs.filter(function (j) { return j.demo; }).forEach(function (j) { j.in.concat(j.out).forEach(dropPhoto); if (j.act) ["in", "out"].forEach(function (k) { if (j.act[k] && j.act[k].sign) dropPhoto(j.act[k].sign); }); });
+      o.jobs = o.jobs.filter(own); o.inv = (o.inv || []).filter(own); o.sh = o.sh.filter(own); o.cl = o.cl.filter(own); o.notes = o.notes.filter(function (x) { return job(x.job); }); fin(T("clearedOk")); return;
+    }
+    if (o.jobs.some(own) || (o.inv || []).some(own) || o.sh.some(own)) OF.backup();
+    Object.keys(PH).forEach(dropPhoto); n = seed(); if (d.v === "0") { n.jobs = []; n.notes = []; n.inv = []; }
+    USERS0.forEach(function (u) { var x = o.users.filter(function (y) { return y.id === u.id; })[0]; if (x && x.off && d.v === "1") x.off = 0; });
+    n.users = o.users; n.co = o.co; n.pr = o.pr; n.pv = o.pv; n.set = o.set; n.bk = o.bk; S.D = OF.ensure(n); fin(T("clearedOk")); watch();
   },
   "n-on": function () { Notification.requestPermission().then(function (p) { render(); if (p === "granted") system(T("pushHi"), "Elite Detailing · Time Manager"); }); },
   "n-test": function () { system(T("n_30", "Volvo XC60", "30 " + T("min")), T("pushTry")); },
@@ -559,9 +581,13 @@ var DO = {
   }
 };
 var INV = window.EliteInvoice({ S: S, T: T, esc: esc, val: val, I: I, fld: fld, chips: chips, foot: foot, show: show, close: close, save: save, toast: toast, err: err, uid: uid, root: ROOT, name: name, job: job, boss: boss, vinOk: vinOk, langs: LANGS,
-  render: function () { render(); }, lang: function () { return lang; }, sheet: function () { return sheet; }, tr: function (l, k) { return LANG[l][k] || k; }, F: function (x) { if (x !== undefined) F = x; return F; } });
-var DK = window.EliteDesk({ S: S, T: T, esc: esc, I: I, INV: INV, boss: boss, un: un, names: names, sv: sv, name: name, masters: masters, active: active, finished: finished, kind: kind, pend: pend, openPause: openPause, left: left, due: due, total: total, worked: worked, result: result, resText: resText, resPill: resPill, dur: dur, when: when, hm: hm, sod: sod, plate: plate, ident: ident, thumb: thumb, reqBox: reqBox, unread: unread, mineNotes: mineNotes, noteText: noteText, vMe: vMe, vRep: vRep, tick: tick, render: function () { render(); } });
-Object.keys(INV.act).forEach(function (k) { DO[k] = INV.act[k]; }); Object.keys(DK.act).forEach(function (k) { DO[k] = DK.act[k]; });
+  render: function () { render(); }, lang: function () { return lang; }, sheet: function () { return sheet; }, tr: tr, F: function (x) { if (x !== undefined) F = x; return F; },
+  client: function (id) { return OF.client(id); }, clients: function () { return OF.clients(); }, asBuyer: function (c) { return OF.asBuyer(c); }, upsert: function (o) { return OF.upsert(o); } });
+function tr(l, k) { return k.indexOf("pr:") === 0 ? OF.prName(k.slice(3), l) : LANG[l][k] || k; }
+var OF = window.EliteOffice({ S: S, T: T, esc: esc, val: val, I: I, INV: INV, fld: fld, chips: chips, foot: foot, show: show, close: close, save: save, toast: toast, err: err, uid: uid, name: name, job: job, boss: boss, bossId: bossId, langs: LANGS, services: SERVICES, user: user, un: un, names: names, sv: sv, masters: masters, can: can, active: active, openPause: openPause, ident: ident, hm: hm, PH: PH, savePhoto: putPhoto, dropPhoto: dropPhoto, det: function (id) { oDet(id); },
+  render: function () { render(); }, lang: function () { return lang; }, tr: tr, F: function (x) { if (x !== undefined) F = x; return F; } });
+var DK = window.EliteDesk({ OF: OF, S: S, T: T, esc: esc, I: I, INV: INV, boss: boss, un: un, names: names, sv: sv, name: name, masters: masters, active: active, finished: finished, kind: kind, pend: pend, openPause: openPause, left: left, due: due, total: total, worked: worked, result: result, resText: resText, resPill: resPill, dur: dur, when: when, hm: hm, sod: sod, plate: plate, ident: ident, thumb: thumb, reqBox: reqBox, unread: unread, mineNotes: mineNotes, noteText: noteText, vMe: vMe, vRep: vRep, tick: tick, render: function () { render(); } });
+Object.keys(INV.act).forEach(function (k) { DO[k] = INV.act[k]; }); Object.keys(OF.act).forEach(function (k) { DO[k] = OF.act[k]; }); Object.keys(DK.act).forEach(function (k) { DO[k] = DK.act[k]; });
 var NEED = { pause: 1, extend: 1, finish: 1, edit: 1, cancel: 1, resume: 1, step: 1, "approve": 2, deny: 2, reopen: 2 };
 document.addEventListener("click", function (ev) {
   var el = ev.target.closest("[data-act]"); if (!el || el.disabled) return;
@@ -589,7 +615,7 @@ function login() {
 /* ---------- запуск ---------- */
 addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); if (!S.D) { installEvt = e; return; } installEvt = e; if (sheet && sheet.t === "inst") { close(); } if (!S.me) { var pv = val("#pin"); vLogin(); $("#pin").value = pv; } else if (!sheet && (S.tab === "me" || S.tab === "jobs")) render(); });
 addEventListener("appinstalled", function () { installEvt = null; ls("elite.inst" + (DESK ? "d" : ""), "1"); if (!sheet) render(); });
-addEventListener("storage", function (e) { if (e.key === KEY && !sheet) { S.D = load() || S.D; render(); } });
+addEventListener("storage", function (e) { if (e.key === KEY && !sheet) { S.D = load() || S.D; OF.ensure(S.D); render(); } });
 document.addEventListener("visibilitychange", function () { if (!document.hidden && S.D) { watch(); tick(); } });
 setInterval(function () { if (S.D && S.me) tick(); }, 1000);
 setInterval(watch, 15000);
@@ -599,7 +625,7 @@ if ("serviceWorker" in navigator) {
 }
 var sl = ls("elite.lang"); if (LANG[sl]) lang = sl;
 openDb().then(function () {
-  S.D = load(); if (!S.D) S.D = seed(); save();
+  S.D = load(); if (!S.D) S.D = seed(); OF.ensure(S.D); save();
   var me = ls("elite.me"); if (me && user(me) && !user(me).off && (!DESK || user(me).boss)) S.me = me;
   if (DK.on()) S.tab = "home";
   render(); watch();
