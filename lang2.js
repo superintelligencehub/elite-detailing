@@ -13,6 +13,8 @@ sndB|Zvana, kad auto laiks beidzas, un īsi atgādina 30 minūtes iepriekš. Dar
 sndOn|Ieslēgta|Включены|On
 sndOff|Izslēgta|Выключены|Off
 sndTest|Izmēģināt signālu|Проверить сигнал|Try the alarm
+dmGo|Parādīt piemēru ar 1 minūti|Показать пример с 1 минутой|Show an example with 1 minute left
+dmIn|Piemērs pievienots. Pēc minūtes laiks beigsies un atskanēs signāls.|Пример добавлен. Через минуту время выйдет и зазвонит сигнал.|Example added. In a minute its time runs out and the alarm rings.
 clients|Klienti|Клиенты|Clients
 prices|Cenas|Цены|Prices
 hours|Darba laiks|Рабочее время|Working hours

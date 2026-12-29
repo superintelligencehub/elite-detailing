@@ -197,7 +197,7 @@ function seed() {
       ext: x[8] ? [{ id: uid(), min: x[8][0], why: x[8][1], note: "", by: x[3], at: end - 90 * MIN, ph: [], st: "ok", dBy: B0, dAt: end - 80 * MIN }] : [] });
     j.steps.forEach(function (s) { s.by = x[3]; s.at = end; }); jobs.push(j);
   });
-  return { v: 2, users: JSON.parse(JSON.stringify(USERS0)), jobs: jobs, inv: INV.samples(jobs), notes: [{ id: uid(), to: [B0], k: "n_ask", a: { ext: 60, who: "u5", why: "dirt" }, job: B.id, at: m(12), read: [] }] };
+  return { v: 2, ex2: 1, users: JSON.parse(JSON.stringify(USERS0)), jobs: jobs, inv: INV.samples(jobs), notes: [{ id: uid(), to: [B0], k: "n_ask", a: { ext: 60, who: "u5", why: "dirt" }, job: B.id, at: m(12), read: [] }] };
 }
 function save() { if (!ls(KEY, JSON.stringify(S.D))) toast(T("full")); }
 /* на телефонах, где приложение уже открывали: новый список команды, свои правки не трогаем */
@@ -247,6 +247,19 @@ function watch() {
   });
   if (ch) { save(); if (S.me) render(); }
   al.forEach(function (j) { alarm(j); });
+}
+/* пример с минутой до срока: видно, как жёлтый становится красным и звонит */
+function demoJob() {
+  var n = Date.now(), m = function (x) { return n - x * MIN; }, D = S.D, w = boss() ? (user("u2") && !user("u2").off ? "u2" : masters()[0]) : S.me; if (!w) return;
+  D.jobs = D.jobs.filter(function (j) { return !j.show || (D.inv || []).some(function (v) { return v.job === j.id; }); });
+  var j = mk({ plate: "PC-2026", vin: "WP1TEST0000002026", model: "Porsche Cayenne", sv: ["wash", "polish", "ceramic"], who: [w], plan: 480, startAt: m(480 + 45 - 1), pauses: [{ from: m(270), to: m(225), why: "lunch", by: w }], demo: 1, show: 1, cls: 1 });
+  j.steps.slice(0, 2).forEach(function (s, i) { s.by = w; s.at = m([395, 130][i]); });
+  j.cl = OF.upsert({ type: "p", name: "Kristaps Paraugs", phone: "+371 20000005", demo: 1 }); j.it = [{ k: "pr:w2", t: "", q: 1, p: 3500 }, { k: "pr:b1", t: "", q: 1, p: 25000 }, { k: "pr:c6", t: "", q: 1, p: 60000 }];
+  D.jobs.push(j); D.ex2 = 1; save(); return j;
+}
+function showDemo() {
+  var j = demoJob(); if (!j) return; S.tab = "jobs"; S.mine = true; render(); toast(T("dmIn"));
+  setTimeout(function () { var e = document.querySelector('[data-tj="' + j.id + '"]'); if (e) e.scrollIntoView({ block: "center", behavior: calm.matches ? "auto" : "smooth" }); }, 120);
 }
 function mineNotes() { return S.D.notes.filter(function (n) { return n.to.indexOf(S.me) >= 0; }); }
 function unread() { return mineNotes().filter(function (n) { return n.read.indexOf(S.me) < 0; }).length; }
@@ -394,7 +407,7 @@ function vMe() {
   return '<h1 class="title">' + T("me") + '</h1><div class="stack" style="margin-top:14px"><div class="panel"><b style="font-size:18px">' + esc(un(S.me)) + '</b><p class="muted">' + T(boss() ? "roleBoss" : "roleWorker") + "</p></div>" +
     '<div class="panel"><b>' + T("lang") + "</b>" + '<div class="seg" role="group" style="margin:10px 0 0;background:var(--bg)">' + LANGS.map(function (x) { return '<button type="button" lang="' + x[0] + '" data-act="lang" data-v="' + x[0] + '" aria-pressed="' + (x[0] === lang) + '">' + x[1] + "</button>"; }).join("") + "</div></div>" +
     (boss() ? '<div class="panel"><b>' + T("staff") + '</b><p class="muted" style="margin:4px 0 12px">' + T("staffB") + '</p><button type="button" class="btn wide" data-act="staff">' + T("staffBtn") + '</button></div><div class="panel"><b>' + T("coT") + '</b><p class="muted" style="margin:4px 0 12px">' + T("coB") + '</p><button type="button" class="btn wide" data-act="co">' + T("coBtn") + "</button></div>" + (DK.on() ? "" : '<div class="panel"><b>' + T("law") + (OF.bad() ? ' <span class="pill bad">' + T("lawBad", OF.bad()) + "</span>" : "") + '</b><p class="muted" style="margin:4px 0 12px">' + T("lawPan") + '</p><button type="button" class="btn wide" data-act="tab" data-v="law">' + T("lawBtn") + "</button></div>") : '<div class="panel"><b>' + T("pvT") + '</b><button type="button" class="btn wide" style="margin-top:12px" data-act="pv-w">' + T("pvRead") + "</button></div>") +
-    '<div class="panel"><b>' + T("sndT") + '</b><p class="muted" style="margin-top:4px">' + T("sndB") + "</p>" + seg("snd", [["1", T("sndOn")], ["0", T("sndOff")]], sndOn() ? "1" : "0") + '<button type="button" class="btn wide" data-act="snd-t">' + T("sndTest") + "</button></div>" +
+    '<div class="panel"><b>' + T("sndT") + '</b><p class="muted" style="margin-top:4px">' + T("sndB") + "</p>" + seg("snd", [["1", T("sndOn")], ["0", T("sndOff")]], sndOn() ? "1" : "0") + '<button type="button" class="btn wide" data-act="snd-t">' + T("sndTest") + '</button><button type="button" class="btn wide" style="margin-top:8px" data-act="demo-job">' + T("dmGo") + '</button></div>' +
     '<div class="panel"><b>' + T("push") + '</b><p class="muted" style="margin:4px 0 ' + (p === "granted" || p === "default" ? 12 : 0) + 'px">' + T({ granted: "pushOn", denied: "pushNo", none: "pushNone" }[p] || "pushAsk") + "</p>" +
     (p === "granted" ? '<button type="button" class="btn wide" data-act="n-test">' + T("pushTest") + "</button>" : p === "default" ? '<button type="button" class="btn pri wide" data-act="n-on">' + T("pushBtn") + "</button>" : "") + "</div>" + install() +
     '<button type="button" class="btn wide" data-act="logout">' + T("logout") + "</button>" + (boss() ? '<button type="button" class="btn bad wide" data-act="reset">' + T("clear") + "</button>" : "") +
@@ -407,6 +420,7 @@ function body() {
 }
 function render() {
   document.documentElement.lang = lang;
+  if (S.me && S.D && !S.D.ex2) { S.D.ex2 = 1; if (S.D.jobs.some(function (j) { return j.demo; })) return showDemo(); }
   if (!S.me) { document.body.classList.remove("desk"); return vLogin(); }
   var y = scrollY;
   var dk = DK.on(); document.body.classList.toggle("desk", dk);
@@ -603,7 +617,7 @@ var DO = {
     var r = result(j); notify(others(j), "n_done", { res: r }, j.id); fin(T("k_done", resText(r))); $("#toast").classList.remove("on"); party(j, r);
   },
   "s-cancel": function () { if (!F.why) return err(T("e_why")); var j = job(F.id); endPause(j); dropReq(j); j.endAt = Date.now(); j.endBy = S.me; j.endNote = F.why; j.st = "cancel"; notify(others(j), "n_canc", { why: F.why }, j.id); fin(T("k_canc")); },
-  "fx-ok": endAlarm, "fx-ext": function (d, j) { endAlarm(); oExt(j); }, "fx-fin": function (d, j) { endAlarm(); oFin(j); },
+  "demo-job": showDemo, "fx-ok": endAlarm, "fx-ext": function (d, j) { endAlarm(); oExt(j); }, "fx-fin": function (d, j) { endAlarm(); oFin(j); },
   snd: function (d) { ls("elite.snd", d.v); if (d.v === "1") chime(); render(); }, "snd-t": function () { var j = active().filter(function (x) { return boss() || isMine(x); })[0] || active()[0] || S.D.jobs[0]; if (j) alarm(j, 1); else ringOnce(); },
   logout: function () { fxQ = []; showAlarm();  S.me = null; pick = null; ls("elite.me", null); render(); scrollTo(0, 0); },
   lang: function (d) { lang = d.v; ls("elite.lang", lang); render(); },
@@ -685,6 +699,7 @@ openDb().then(function () {
   S.D = load(); if (!S.D) S.D = seed(); OF.ensure(S.D); save();
   var me = ls("elite.me"); if (me && user(me) && !user(me).off && (!DESK || user(me).boss)) S.me = me;
   if (DK.on()) S.tab = "home";
+  if (new URLSearchParams(location.search).get("demo")) { S.D.ex2 = 0; history.replaceState(null, "", "./"); }
   render(); watch();
   var q = new URLSearchParams(location.search).get("job"); if (q) { history.replaceState(null, "", "./"); if (S.me && job(q)) oDet(q); }
 });

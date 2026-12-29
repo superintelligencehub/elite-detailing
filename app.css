@@ -308,7 +308,7 @@ input[type=date].inp{color-scheme:dark;padding:12px 10px;font-size:15px;min-widt
 .dkt .lbl,.dkt .dl{display:block;color:var(--muted);font-size:12px}.dkt .big{font:700 21px/1.15 var(--mono)}.dkt .dv{font-weight:700}
 .dkt .pill{white-space:normal;border-radius:12px}
 .dkt .sum{font:inherit;display:inline;font-weight:700}
-.dk-car{display:flex;align-items:center;gap:12px}.dk-car .dial{width:54px;height:54px}.dk-car .plate{height:23px}.dk-car .plate b{font-size:15px;line-height:23px}.dk-car .eu{width:14px}.dk-car .plate.no{height:auto}
+.dk-car{display:flex;align-items:center;gap:12px}.dk-car .dial{width:64px;height:64px}.dk-car .plate{height:23px}.dk-car .plate b{font-size:15px;line-height:23px}.dk-car .eu{width:14px}.dk-car .plate.no{height:auto}
 .dk-link{display:block;border:0;background:none;padding:0;font-weight:800;font-size:15px;text-align:left}.dk-link:hover{color:var(--acc)}
 .mini{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--s2);display:inline-grid;place-items:center;padding:0;margin-left:5px}.mini svg{width:17px;height:17px}.mini:hover{background:#fff;color:#0E0F11}
 .dk-rq+.dk-rq{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}.dk-rq .btn{min-height:44px}
@@ -346,6 +346,7 @@ input[type=date].inp{color-scheme:dark;padding:12px 10px;font-size:15px;min-widt
 .card{position:relative}.card.k-bad::after{content:"";position:absolute;inset:-1px;border-radius:20px;border:1px solid var(--bad);box-shadow:0 0 26px rgba(255,95,107,.42),inset 0 0 26px rgba(255,95,107,.13);pointer-events:none;animation:edge 1.5s ease-in-out infinite}
 @keyframes edge{0%,100%{opacity:.12}50%{opacity:1}}
 .tm .big{transition:color .6s}.k-bad .tm .big{text-shadow:0 0 22px rgba(255,95,107,.5)}.k-warn .tm .big{text-shadow:0 0 20px rgba(255,208,74,.28)}
+.dkt tr.k-bad>td{background:rgba(255,95,107,.09)}.dkt tr.k-bad>td:first-child{box-shadow:inset 3px 0 0 var(--bad)}.dkt tr.k-bad .big{text-shadow:0 0 16px rgba(255,95,107,.55)}.dk-car .dial{margin-left:10px}
 .gb.g-bad{animation:bar 1.5s ease-in-out infinite}@keyframes bar{0%,100%{box-shadow:inset 3px 0 0 var(--k)}50%{box-shadow:inset 3px 0 0 var(--k),0 0 16px rgba(255,95,107,.6)}}
 [data-tj]:not(.k-pause) .stg i.cur{background:linear-gradient(90deg,var(--acc) 0 38%,#FFD9C7 50%,var(--acc) 62%) 100% 0/260% 100%;animation:run 2.4s linear infinite}@keyframes run{from{background-position:100% 0}to{background-position:0 0}}
 /* сигнал и итог на весь экран */
