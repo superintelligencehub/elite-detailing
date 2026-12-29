@@ -62,7 +62,7 @@ h1,h2,h3,p{margin:0}
 .card.k-req{border-color:rgba(255,208,74,.5)}
 .c-head{display:flex;gap:12px;align-items:center;width:100%;padding:0;border:0;background:none;text-align:left}
 .ph{width:72px;height:60px;border-radius:12px;overflow:hidden;background:var(--s2);flex:none;display:block}
-.ph img,.ph svg{width:100%;height:100%;object-fit:cover;display:block}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
 .c-main{flex:1;min-width:0}
 .c-main b{display:block;font-weight:800;font-size:16.5px;letter-spacing:-.2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .c-sub{display:block;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -161,7 +161,7 @@ textarea.inp{min-height:78px;resize:vertical;display:block}
 .foot{position:sticky;bottom:calc(-20px - var(--sb));background:linear-gradient(transparent,var(--bg) 16px);padding:18px 0 calc(16px + var(--sb));margin-bottom:calc(-20px - var(--sb))}
 .photos{display:flex;flex-wrap:wrap;gap:8px}
 .th{position:relative;width:86px;height:86px;border-radius:13px;overflow:hidden;border:1px solid var(--line);background:var(--s2);padding:0}
-.th img,.th svg{width:100%;height:100%;object-fit:cover;display:block}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
 .th .rm{position:absolute;top:0;right:0;width:36px;height:36px;border:0;background:rgba(0,0,0,.65);color:#fff;border-radius:0 0 0 12px;font-size:18px;padding:0}
 .add-ph{width:86px;height:86px;border-radius:13px;border:1.5px dashed #4A545E;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer;position:relative}
 .add-ph svg{width:25px;height:25px}
@@ -226,3 +226,9 @@ textarea.inp{min-height:78px;resize:vertical;display:block}
 .vin-in span{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:13px}
 .vin-c{display:inline-flex;align-items:center;gap:8px;border:0;background:none;padding:10px 0;margin:-10px 0;font:700 13.5px var(--mono);color:var(--ink)}
 .vin-c svg{width:17px;height:17px;color:var(--muted);flex:none}
+.noimg{display:grid;place-items:center;width:100%;height:100%;color:#6E767E;background:linear-gradient(150deg,#24282C,#191B1E)}
+.noimg svg{width:26px;height:26px;stroke-width:1.5}
+.noimg.job{color:#fff;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--line)}
+.noimg.job svg{width:32px;height:32px;stroke-width:1.4}
+.row .noimg.job svg{width:25px;height:25px;stroke-width:1.5}
+span.th{display:inline-block}

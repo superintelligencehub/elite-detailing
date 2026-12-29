@@ -53,18 +53,14 @@ function shrink(file) {
     i.src = u;
   });
 }
-function carArt(col, shine) {
-  return '<svg viewBox="0 0 120 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="120" height="90" fill="#232A31"/><rect y="62" width="120" height="28" fill="#1A2025"/>' +
-    '<path d="M12 62v-9c0-4 3-6 7-7l14-3 13-13c2-2 4-3 7-3h23c4 0 7 1 9 4l9 12 10 3c4 1 6 3 6 7v9z" fill="' + col + '"/>' +
-    '<path d="M39 43l10-10c1-1 2-1 4-1h9v11zM66 32h10c2 0 4 1 5 2l6 9H66z" fill="#0E0F11" opacity=".75"/>' +
-    '<circle cx="32" cy="63" r="9" fill="#0B0D0F"/><circle cx="32" cy="63" r="4" fill="#8C96A0"/><circle cx="89" cy="63" r="9" fill="#0B0D0F"/><circle cx="89" cy="63" r="4" fill="#8C96A0"/>' +
-    (shine ? '<path d="M98 14l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#fff"/>' : "") + "</svg>";
+/* нет своего фото — спокойная плитка с камерой (в примерах) или значок вида работы (в списках) */
+function pic(ref) { return PH[ref] ? '<img src="' + esc(PH[ref]) + '" alt="' + T("photo") + '">' : '<span class="noimg">' + I.cam + "</span>"; }
+function thumb(j, ref) {
+  if (PH[ref]) return pic(ref);
+  var k = ["ceramic", "polish", "interior", "repair", "engine", "wash"].filter(function (x) { return j.sv.indexOf(x) >= 0; })[0] || "wash";
+  return '<span class="noimg job">' + I[k] + "</span>";
 }
-function pic(ref) {
-  if (!ref) return carArt("#4A545E");
-  if (ref.indexOf("art:") === 0) { var p = ref.split(":"); return carArt(p[1], p[2]); }
-  return PH[ref] ? '<img src="' + esc(PH[ref]) + '" alt="' + T("photo") + '">' : carArt("#4A545E");
-}
+function phBtn(r) { return PH[r] ? '<button type="button" class="th" data-act="zoom" data-ref="' + esc(r) + '" aria-label="' + T("openPhoto") + '">' + pic(r) + "</button>" : '<span class="th">' + pic(r) + "</span>"; }
 
 /* ---------- время ---------- */
 function pad(n) { return (n < 10 ? "0" : "") + n; }
@@ -196,6 +192,12 @@ var I = {
   me: ic('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/>'),
   cam: ic('<path d="M4 8h3l2-3h6l2 3h3v11H4Z"/><circle cx="12" cy="13" r="3.500"/>'),
   gal: ic('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/>'),
+  wash: ic('<path d="M12 3.500S6 9.700 6 14a6 6 0 0 0 12 0c0-4.300-6-10.500-6-10.500z"/><path d="M9.300 14.300A2.800 2.800 0 0 0 12 17"/>'),
+  polish: ic('<path d="M10.500 4l2 5.500L18 11.500l-5.500 2-2 5.500-2-5.500L3 11.500l5.500-2z"/><path d="M18.500 3.500v4M16.500 5.500h4M19 16.500v3M17.500 18h3"/>'),
+  interior: ic('<path d="M7.600 3.500h2.300c.800 0 1.400.500 1.500 1.300L12.500 13H8.300L6.300 5.200c-.200-.900.400-1.700 1.300-1.700z"/><path d="M8.300 13l.900 3.500h7.600a1.750 1.750 0 0 0 0-3.500h-4.300M10 16.500v4M16 16.500v4"/>'),
+  ceramic: ic('<path d="M12 3l7.500 2.800v5.700c0 4.600-3.200 7.900-7.500 9.500-4.300-1.600-7.500-4.900-7.500-9.500V5.800z"/><path d="M8.800 12l2.300 2.300 4.300-4.500"/>'),
+  repair: ic('<rect x="4" y="3.500" width="13" height="5.500" rx="1.500"/><path d="M17 6.250h2.500v5.250H12v3"/><rect x="10.400" y="14.500" width="3.200" height="6" rx="1"/>'),
+  engine: ic('<path d="M7 8.500h6.500l2 2H18V9h2.500v8H18v-1.500h-2.500l-2 2.500H9l-2.500-2.500H4v-5h1.500z"/><path d="M10 8.500V5.500M7.500 5.500h5"/>'),
   copy: ic('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>'),
   pause: ic('<path d="M9 5v14M15 5v14"/>'), play: ic('<path d="M7 5v14l12-7z"/>'), plus: ic('<path d="M12 5v14M5 12h14"/>')
 };
@@ -219,17 +221,17 @@ function reqBox(j) {
     (boss() ? '<div class="row2"><button type="button" class="btn" data-act="deny" data-id="' + j.id + '">' + T("deny") + '</button><button type="button" class="btn pri" data-act="approve" data-id="' + j.id + '">' + T("approve") + "</button></div>"
       : '<p class="muted">' + T("waits") + "</p>") + "</div>";
 }
-function photos(a) { return '<div class="photos">' + a.map(function (r) { return '<button type="button" class="th" data-act="zoom" data-ref="' + esc(r) + '" aria-label="' + T("openPhoto") + '">' + pic(r) + "</button>"; }).join("") + "</div>"; }
+function photos(a) { return '<div class="photos">' + a.map(phBtn).join("") + "</div>"; }
 function card(j) {
   var p = openPause(j), n = j.steps.filter(function (s) { return s.at; }).length, x = extMin(j);
-  return '<article class="card' + (pend(j) ? " k-req" : "") + '" data-tj="' + j.id + '"><button type="button" class="c-head" data-act="open" data-id="' + j.id + '"><span class="ph">' + pic(j.in[0]) + '</span><span class="c-main"><b>' + esc(j.model || T("auto")) + "</b>" + ident(j) +
+  return '<article class="card' + (pend(j) ? " k-req" : "") + '" data-tj="' + j.id + '"><button type="button" class="c-head" data-act="open" data-id="' + j.id + '"><span class="ph">' + thumb(j, j.in[0]) + '</span><span class="c-main"><b>' + esc(j.model || T("auto")) + "</b>" + ident(j) +
     '<span class="c-sub">' + esc(names(j.who)) + "</span></span></button>" + timer(j) +
     '<div class="tags">' + (p ? '<span class="pill">' + T("pauseP", T(p.why)) + "</span>" : "") + (x ? '<span class="pill">' + T("approvedP", dur(x * MIN)) + "</span>" : "") +
     '<span class="pill">' + T("stepsP", n, j.steps.length) + "</span>" + j.sv.slice(0, 2).map(function (s) { return '<span class="pill">' + T(s) + "</span>"; }).join("") + (j.sv.length > 2 ? '<span class="pill">' + T("more", j.sv.length - 2) + "</span>" : "") + "</div>" +
     reqBox(j) + (can(j) ? actions(j) : '<p class="ro">' + T("ro") + "</p>") + "</article>";
 }
 function rowDone(j) {
-  return '<button type="button" class="row" data-act="open" data-id="' + j.id + '"><span class="ph">' + pic(j.out[0] || j.in[0]) + '</span><span class="c-main"><b>' + esc(name(j)) + '</b><span class="c-sub">' + esc(names(j.who)) + '</span><span class="c-sub">' + when(j.endAt) + '</span></span><span class="end">' + resPill(j) + "<small>" + T("of", dur(worked(j)), dur(total(j))) + "</small></span></button>";
+  return '<button type="button" class="row" data-act="open" data-id="' + j.id + '"><span class="ph">' + thumb(j, j.out[0] || j.in[0]) + '</span><span class="c-main"><b>' + esc(name(j)) + '</b><span class="c-sub">' + esc(names(j.who)) + '</span><span class="c-sub">' + when(j.endAt) + '</span></span><span class="end">' + resPill(j) + "<small>" + T("of", dur(worked(j)), dur(total(j))) + "</small></span></button>";
 }
 function head() {
   var u = unread();
@@ -411,7 +413,7 @@ function timeline(j) {
 }
 function oDet(id, keep) {
   var j = job(id); if (!j) return toast(T("k_404"));
-  var a = j.st === "active", y = keep ? $("#sheet").scrollTop : 0, side = function (l, t, no) { return "<figure><figcaption>" + t + "</figcaption>" + (l.length ? l.map(function (r) { return '<button type="button" class="th" data-act="zoom" data-ref="' + esc(r) + '" aria-label="' + T("openPhoto") + '">' + pic(r) + "</button>"; }).join("") : '<div class="none">' + no + "</div>") + "</figure>"; };
+  var a = j.st === "active", y = keep ? $("#sheet").scrollTop : 0, side = function (l, t, no) { return "<figure><figcaption>" + t + "</figcaption>" + (l.length ? l.map(phBtn).join("") : '<div class="none">' + no + "</div>") + "</figure>"; };
   var h = '<p style="margin:0 0 12px">' + ident(j) + "</p>";
   h += a ? '<div class="box" data-tj="' + j.id + '">' + timer(j) + reqBox(j) + (can(j) ? actions(j) : '<p class="ro">' + T("ro") + "</p>") + "</div>"
     : '<div class="box">' + resPill(j) + '<p style="margin-top:8px">' + T("workedP", dur(worked(j)), dur(total(j))) + "</p></div>";
