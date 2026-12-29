@@ -11,7 +11,7 @@ function btn(act, t, c, x) { return '<button type="button" class="btn ' + (c || 
 function phone8(s) { var d = String(s || "").replace(/\D/g, ""); return d.length > 8 && d.indexOf("371") === 0 ? d.slice(3) : d; }
 
 /* ---------- прайс: цены с сайта, в евро с PVN; [код, группа, lv, ru, en, [легковой, джип/минивэн, бус], «от», виды работ, шт] ---------- */
-var GR = ["w", "i", "b", "c", "f", "t"], PR0 = [
+var GR = ["w", "i", "b", "c", "f", "t", "s"], PR0 = [
   ["w1", "w", "Virsbūves noskalošana, stiklu un sliekšņu noslaucīšana", "Ополаскивание кузова, протирка стёкол и порогов", "Body rinse, glass and sill wipe", [15, 19, 20], 0, ["wash"]],
   ["w2", "w", "Mazgāšana, vaskošana, paklāju tīrīšana", "Мойка, воск, чистка ковриков", "Wash, wax, mat cleaning", [30, 35, 39], 0, ["wash"]],
   ["w3", "w", "Mazgāšana, vaskošana, salona tīrīšana", "Мойка, воск, уборка салона", "Wash, wax, interior cleaning", [57, 66, 75], 0, ["wash", "interior"]],
@@ -24,12 +24,12 @@ var GR = ["w", "i", "b", "c", "f", "t"], PR0 = [
   ["i4", "i", "Pilna salona ķīmiskā tīrīšana ar žāvēšanu", "Полная химчистка салона с сушкой", "Full interior deep clean with drying", [200, 250, 245], 1, ["interior"]],
   ["b0", "b", "Auto detailings", "Детейлинг авто", "Car detailing", [200, 200, 200], 1, ["wash", "interior"]],
   ["b1", "b", "Virsbūves pulēšana", "Полировка кузова", "Body polishing", [250, 250, 250], 1, ["polish"]],
-  ["b2", "b", "Stiklu pulēšana", "Полировка стёкол", "Glass polishing", [130, 130, 130], 1, ["polish"]],
-  ["b3", "b", "Lukturu pulēšana", "Полировка фар", "Headlight polishing", [60, 60, 60], 1, ["polish"]],
-  ["b4", "b", "Diska slīpēšana un krāsošana, 1 disks", "Шлифовка и покраска диска, 1 диск", "Wheel sanding and painting, 1 wheel", [40, 40, 40], 1, ["repair"]],
-  ["b5", "b", "Plastmasas apdares bojājumu labošana", "Ремонт дефектов пластика", "Plastic trim repair", [60, 60, 60], 1, ["repair"]],
-  ["b6", "b", "Ādas apdares bojājumu labošana", "Ремонт дефектов кожи", "Leather trim repair", [60, 60, 60], 1, ["repair"]],
-  ["b7", "b", "Lokāla virsbūves krāsošana", "Локальная покраска кузова", "Local body painting", [100, 100, 100], 1, ["repair"]],
+  ["b2", "s", "Stiklu pulēšana", "Полировка стёкол", "Glass polishing", [130, 130, 130], 1, ["glass"]],
+  ["b3", "s", "Lukturu pulēšana", "Полировка фар", "Headlight polishing", [60, 60, 60], 1, ["light"]],
+  ["b4", "s", "Diska slīpēšana un krāsošana, 1 disks", "Шлифовка и покраска диска, 1 диск", "Wheel sanding and painting, 1 wheel", [40, 40, 40], 1, ["wheel"]],
+  ["b5", "s", "Plastmasas apdares bojājumu labošana", "Ремонт дефектов пластика", "Plastic trim repair", [60, 60, 60], 1, ["plast"]],
+  ["b6", "s", "Ādas apdares bojājumu labošana", "Ремонт дефектов кожи", "Leather trim repair", [60, 60, 60], 1, ["leath"]],
+  ["b7", "s", "Lokāla virsbūves krāsošana", "Локальная покраска кузова", "Local body painting", [100, 100, 100], 1, ["paint"]],
   ["c1", "c", "Antilietus pārklājums", "Покрытие «антидождь»", "Anti-rain coating", [65, 65, 65], 0, ["care"]],
   ["c2", "c", "Ādas salona apstrāde ar kopšanas līdzekli", "Уход за кожаным салоном", "Leather care treatment", [15, 15, 18], 0, ["care"]],
   ["c3", "c", "Ādas aizsargpārklājums", "Защитное покрытие кожи", "Leather protection", [160, 160, 160], 0, ["care"]],
@@ -45,11 +45,14 @@ var GR = ["w", "i", "b", "c", "f", "t"], PR0 = [
 function price(id) { return S.D.pr.filter(function (x) { return x.id === id; })[0]; }
 function prName(id, l) { var x = price(id); return x ? x.n[l] || x.n.lv : ""; }
 function itName(x, l) { return x.t || (x.k ? A.tr(l || A.lang(), x.k) : ""); }
+function qx(x) { return x.q > 1 ? " × " + x.q : ""; }
 function itSum(a) { return (a || []).reduce(function (s, x) { return s + Math.round((x.q || 1) * x.p); }, 0); }
 
 /* ---------- данные ---------- */
 function ensure(d) {
   d.cl = d.cl || []; d.pr = d.pr || copy(PR0); d.sh = d.sh || []; d.ab = d.ab || []; d.ts = d.ts || []; d.pv = d.pv || {}; d.set = d.set || { sum: 0 }; if (!d.set.wh) { d.set.wh = copy(A.WH0); A.liveDemo(d.jobs, Date.now()); }
+  if (!d.dep2) d.pr.forEach(function (x) { var n = PR0.filter(function (y) { return y.id === x.id; })[0]; if (n && n.g === "s" && x.g === "b") { x.g = "s"; x.sv = n.sv.slice(); } });
+  A.depInit(d);
   if (!d.ex) { d.ex = 1; if (d.jobs.some(function (j) { return j.demo; })) demo(d); }
   return d;
 }
@@ -130,19 +133,24 @@ function clSave() {
 /* ---------- договорённость: клиент, тип авто, цена. Один блок для приёмки и для карточки ---------- */
 var CLS = ["cls0", "cls1", "cls2"];
 function dealF(f, j) { f.cl = j && j.cl || ""; f.cls = String(j && j.cls || 0); f.it = j && j.it ? copy(j.it) : []; var old = f.on; f.on = function (g) { if (old) old(g); if (g === "cls") { readIt(); f.it.forEach(function (x) { var p = x.k.indexOf("pr:") === 0 && price(x.k.slice(3)); if (p && !x.m) x.p = p.p[+f.cls]; }); drawIt(); } }; return f; }
+/* в приёмке видны услуги только своего отдела */
+function dealOpts() {
+  var d = A.F().dep; return '<option value="">' + T("dealAdd") + "</option>" + GR.filter(function (g) { return !d || (g === "s") === (d === "sr"); }).map(function (g) { var l = S.D.pr.filter(function (x) { return x.g === g && !x.off; }); return l.length ? '<optgroup label="' + T("g_" + g) + '">' + l.map(function (x) { return '<option value="' + x.id + '">' + esc(prName(x.id, A.lang())) + "</option>"; }).join("") + "</optgroup>" : ""; }).join("") + '<option value="*">' + T("dealOwn") + "</option>";
+}
+function dealSel() { $("#d-add").innerHTML = dealOpts(); drawIt(); }
 function deal(j) {
   var c = j && j.cl && client(j.cl) || {}, f = A.F();
   return '<div class="fld"><label class="lb1" for="d-name">' + T("clientL") + " <small>" + T("opt") + '</small></label><div class="stack"><input class="inp" id="d-name" maxlength="80" autocomplete="off" placeholder="' + T("clName") + '" value="' + esc(c.name || "") + '"><div class="row2"><input class="inp" id="d-phone" type="tel" inputmode="tel" maxlength="24" autocomplete="off" placeholder="' + T("phone") + '" aria-label="' + T("phone") + '" value="' + esc(c.phone || "") + '"><input class="inp" id="d-mail" inputmode="email" maxlength="80" autocomplete="off" placeholder="' + T("mail") + '" aria-label="' + T("mail") + '" value="' + esc(c.mail || "") + '"></div><div id="d-sug"></div></div></div>' +
     A.fld(T("clsT"), A.chips("cls", CLS.map(function (k, i) { return { v: String(i), t: T(k) }; }), f.cls)) +
-    '<div class="fld"><label class="lb1" for="d-add">' + T("dealT") + ' <small>' + T("dealS") + '</small></label><select class="inp" id="d-add"><option value="">' + T("dealAdd") + "</option>" + GR.map(function (g) { var l = S.D.pr.filter(function (x) { return x.g === g && !x.off; }); return l.length ? '<optgroup label="' + T("g_" + g) + '">' + l.map(function (x) { return '<option value="' + x.id + '">' + esc(prName(x.id, A.lang())) + "</option>"; }).join("") + "</optgroup>" : ""; }).join("") + '<option value="*">' + T("dealOwn") + '</option></select><div id="d-it">' + itHtml(f) + "</div></div>" +
+    '<div class="fld"><label class="lb1" for="d-add">' + T("dealT") + ' <small>' + T("dealS") + '</small></label>' + '<select class="inp" id="d-add">' + dealOpts() + '</select><div id="d-it">' + itHtml(f) + "</div></div>" +
     '<div class="fld"><label class="lb1" for="d-ready">' + T("readyT") + " <small>" + T("opt") + '</small></label><input class="inp" id="d-ready" type="datetime-local" value="' + (j && j.ready || "") + '"></div>';
 }
 function itHtml(f) {
-  return f.it.map(function (x, i) { var p = x.k.indexOf("pr:") === 0 && price(x.k.slice(3)); return '<div class="dl-it" data-i="' + i + '">' + (x.k ? "<span>" + esc(itName(x)) + (p && p.from ? "<small>" + T("fromP", eur(p.p[+f.cls])) + "</small>" : "") + "</span>" : '<input class="inp n" maxlength="90" placeholder="' + T("vWhat") + '" aria-label="' + T("vWhat") + '" value="' + esc(x.t) + '">') + '<input class="inp p" inputmode="decimal" placeholder="0,00" aria-label="' + T("price") + '" value="' + (isNaN(x.p) || x.p === null ? "" : INV.fmt(x.p).replace(/\u00a0/g, "")) + '"><button type="button" class="x" data-act="d-del" data-i="' + i + '" aria-label="' + T("vDel") + '">×</button></div>'; }).join("") +
+  return f.it.map(function (x, i) { var p = x.k.indexOf("pr:") === 0 && price(x.k.slice(3)); return '<div class="dl-it" data-i="' + i + '">' + (x.k ? "<span>" + esc(itName(x)) + (p && p.from ? "<small>" + T("fromP", eur(p.p[+f.cls])) + "</small>" : "") + "</span>" : '<input class="inp n" maxlength="90" placeholder="' + T("vWhat") + '" aria-label="' + T("vWhat") + '" value="' + esc(x.t) + '">') + '<input class="inp qn" inputmode="numeric" maxlength="2" aria-label="' + T("qty") + '" value="' + (x.q || 1) + '"><i>×</i><input class="inp p" inputmode="decimal" placeholder="0,00" aria-label="' + T("price") + '" value="' + (isNaN(x.p) || x.p === null ? "" : INV.fmt(x.p).replace(/\u00a0/g, "")) + '"><button type="button" class="x" data-act="d-del" data-i="' + i + '" aria-label="' + T("vDel") + '">×</button></div>'; }).join("") +
     (f.it.length ? '<div class="dl-sum"><span>' + T("dealSum") + "</span><b>" + eur(itSum(f.it.filter(function (x) { return x.p > 0; }))) + "</b></div>" : "");
 }
 function drawIt() { var e = $("#d-it"); if (e) e.innerHTML = itHtml(A.F()); }
-function readIt() { var f = A.F(); document.querySelectorAll("#d-it .dl-it").forEach(function (e) { var x = f.it[+e.dataset.i], n = e.querySelector(".n"), p = INV.cents(e.querySelector(".p").value); if (!x) return; if (n) x.t = n.value.trim(); if (p !== x.p && !(isNaN(p) && (x.p === null || isNaN(x.p)))) { x.p = p; x.m = 1; } }); }
+function readIt() { var f = A.F(); document.querySelectorAll("#d-it .dl-it").forEach(function (e) { var x = f.it[+e.dataset.i], n = e.querySelector(".n"), p = INV.cents(e.querySelector(".p").value); if (!x) return; if (n) x.t = n.value.trim(); var qn = Math.round(+e.querySelector(".qn").value); x.q = qn > 0 ? qn : 1; if (p !== x.p && !(isNaN(p) && (x.p === null || isNaN(x.p)))) { x.p = p; x.m = 1; } }); }
 function dealAdd(id) {
   var f = A.F(), p = price(id); readIt(); if (p && f.it.some(function (x) { return x.k === "pr:" + id; })) return A.toast(T("dealDup"));
   f.it.push(p ? { k: "pr:" + id, t: "", q: 1, p: p.p[+f.cls] } : { k: "", t: "", q: 1, p: NaN, m: 1 }); drawIt();
@@ -167,10 +175,10 @@ function known() {
   if (c && !c.gone && !val("#d-name") && !val("#d-phone")) pick(c); A.toast(T("known"));
 }
 function pick(c) { A.F().cl = c.id; $("#d-name").value = c.name; $("#d-phone").value = c.phone; $("#d-mail").value = c.mail; $("#d-sug").innerHTML = ""; }
-function oDeal(j) { A.F(dealF({ id: j.id }, j)); A.show(T("dealH"), deal(j) + A.foot("deal-save", T("save")), { t: "f" }); }
+function oDeal(j) { A.F(dealF({ id: j.id, dep: A.jdep(j) }, j)); A.show(T("dealH"), deal(j) + A.foot("deal-save", T("save")), { t: "f" }); }
 function dealBox(j) {
   if (!A.can(j)) return ""; var c = j.cl && client(j.cl), it = j.it || [];
-  return '<h2 class="h2">' + T("dealH") + '</h2><div class="box">' + (c || it.length || j.ready ? '<dl class="kv">' + (c ? "<dt>" + T("clientL") + "</dt><dd>" + (A.boss() ? '<button type="button" class="lnk" data-act="cl-open" data-id="' + c.id + '">' + esc(c.name) + "</button>" : esc(c.name)) + (c.phone ? '<br><a class="lnk" href="tel:' + esc(c.phone.replace(/[^\d+]/g, "")) + '">' + esc(c.phone) + "</a>" : "") + "</dd>" : "") + it.map(function (x) { return "<dt>" + esc(itName(x)) + "</dt><dd>" + eur(Math.round((x.q || 1) * x.p)) + "</dd>"; }).join("") + (it.length ? '<dt style="color:var(--ink);font-weight:700">' + T("dealSum") + '</dt><dd style="font-size:18px;font-weight:800">' + eur(itSum(it)) + "</dd>" : "") + (j.ready ? "<dt>" + T("readyT") + "</dt><dd>" + dt(j.ready) + "</dd>" : "") + "</dl>" : '<p class="muted">' + T("dealNone") + "</p>") +
+  return '<h2 class="h2">' + T("dealH") + '</h2><div class="box">' + (c || it.length || j.ready ? '<dl class="kv">' + (c ? "<dt>" + T("clientL") + "</dt><dd>" + (A.boss() ? '<button type="button" class="lnk" data-act="cl-open" data-id="' + c.id + '">' + esc(c.name) + "</button>" : esc(c.name)) + (c.phone ? '<br><a class="lnk" href="tel:' + esc(c.phone.replace(/[^\d+]/g, "")) + '">' + esc(c.phone) + "</a>" : "") + "</dd>" : "") + it.map(function (x) { return "<dt>" + esc(itName(x) + qx(x)) + "</dt><dd>" + eur(Math.round((x.q || 1) * x.p)) + "</dd>"; }).join("") + (it.length ? '<dt style="color:var(--ink);font-weight:700">' + T("dealSum") + '</dt><dd style="font-size:18px;font-weight:800">' + eur(itSum(it)) + "</dd>" : "") + (j.ready ? "<dt>" + T("readyT") + "</dt><dd>" + dt(j.ready) + "</dd>" : "") + "</dl>" : '<p class="muted">' + T("dealNone") + "</p>") +
     '<button type="button" class="btn wide" style="margin-top:12px" data-act="deal" data-id="' + j.id + '">' + T(c || it.length ? "edit" : "dealFill") + "</button></div>" + actBox(j);
 }
 function dt(s) { return s ? dmy(s.slice(0, 10)) + ", " + s.slice(11, 16) : ""; }
@@ -253,7 +261,7 @@ function actDoc(j, k) {
   var a = j.act[k], l = a.lang, t = function (x) { return A.tr(l, x); }, sn = a.snap, it = sn.it, ph = (k === "in" ? j.in : j.out).map(function (r) { return A.PH[r]; }).filter(Boolean).slice(0, 8), D = k === "in" ? dmgText(a.dmg, l) : [];
   return { lang: l, demo: j.demo, file: (k === "in" ? "Pienemsanas_akts_" : "Nodosanas_akts_") + j.act.no, title: t(k === "in" ? "aIn" : "aOut"), no: j.act.no, foot: sn.co.name + ", " + sn.co.phone, meta: [[t("aDate"), stamp(a.at)], [t("wCar"), sn.car.slice(0, 2).filter(Boolean).join(", ") || "–"], ["VIN", sn.car[2] || "–"], [t("aKm"), a.km ? a.km + " km" : "–"]], parties: [seller(l, sn.co), buyer(sn.cl, l)],
     body: [k === "in" ? { h: t("aState") } : { h: t("aDone") }, k === "in" ? { kv: [[t("aFuel"), a.fuel ? t(a.fuel) : ""], [t("aKeys"), a.keys], [t("aItems"), a.items], [t("dmgT"), D.length ? D.join("; ") : t("dmgNo")], [t("comment"), a.note]] } : { kv: [[t("aKeys"), a.keys], [t("aOkT"), t(a.ok ? "aOk1" : "aOk0")], [t("aClaim"), a.claim], [t("aAdvice"), a.note]] },
-      { h: t("aWorks") }, it.length ? { t: { head: [t("wWhat"), t("wSum") + ", EUR"], w: [4, 1], a: "lr", rows: it.map(function (x) { return [itName(x, l), INV.fmt(Math.round((x.q || 1) * x.p), l)]; }), sum: [t("dealSum"), INV.fmt(itSum(it), l)] } } : { p: sn.sv.map(function (s) { return t(s); }).join(", ") }, sn.ready && k === "in" ? { kv: [[t("readyT"), dt(sn.ready)]] } : null,
+      { h: t("aWorks") }, it.length ? { t: { head: [t("wWhat"), t("wSum") + ", EUR"], w: [4, 1], a: "lr", rows: it.map(function (x) { return [itName(x, l) + qx(x), INV.fmt(Math.round((x.q || 1) * x.p), l)]; }), sum: [t("dealSum"), INV.fmt(itSum(it), l)] } } : { p: sn.sv.map(function (s) { return t(s); }).join(", ") }, sn.ready && k === "in" ? { kv: [[t("readyT"), dt(sn.ready)]] } : null,
       ph.length ? { h: t(k === "in" ? "before" : "after") } : null, ph.length ? { imgs: ph } : null, { p: t(k === "in" ? "aTextIn" : "aTextOut"), s: 1 }, k === "in" && a.pv ? { p: t("aTextPv"), s: 1 } : null, { sig: [{ h: t(k === "in" ? "aTook" : "aGave"), n: A.un(a.by), d: dmy(iso(a.at)) }, { h: t("wClient"), n: a.name, img: a.sign ? A.PH[a.sign] : "", d: a.sign ? dmy(iso(a.at)) : "" }] }] };
 }
 
@@ -362,6 +370,7 @@ function stat() {
   var ms = []; for (var d = new Date(R.t0); d.getTime() < R.t1; d.setMonth(d.getMonth() + 1)) ms.push(iso(d.getTime()).slice(0, 7));
   s.w = A.masters().map(function (u) { var h = { work: 0, ot: 0, night: 0, rest: 0, hol: 0 }; ms.forEach(function (m) { var r = month(u, m); Object.keys(h).forEach(function (k) { h[k] += r[k]; }); }); h.u = u; h.n = s.jobs.filter(function (j) { return j.who.indexOf(u) >= 0; }).length; return h; });
   var g = {}; l.forEach(function (v) { if (v.st === "void") return; var c = INV.calc(v); v.lines.forEach(function (x, i) { var n = INV.lname(x, A.lang()); g[n] = (g[n] || 0) + c.rows[i].a; }); }); s.sv = Object.keys(g).map(function (k) { return [k, g[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+  s.dp = { det: 0, sr: 0, no: 0 }; l.forEach(function (v) { if (v.st === "void") return; var j = v.job && A.job(v.job); s.dp[j ? A.jdep(j) : "no"] += INV.calc(v).net; });
   s.R = R; return s;
 }
 function dl() { var R = range(), e = new Date(R.t1); return dmy(iso(new Date(e.getFullYear(), e.getMonth(), 20).getTime())); }
@@ -370,6 +379,7 @@ function vStmt() {
   return '<div class="seg">' + [["m", "stM1"], ["q", "stQ1"], ["y", "stY1"]].map(function (x) { return '<button type="button" data-act="st-k" data-v="' + x[0] + '" aria-pressed="' + (P.k === x[0]) + '">' + T(x[1]) + "</button>"; }).join("") + "</div>" + navM("st-m", pName(), last) + (s.demo ? '<div class="hint" style="margin-bottom:12px">' + T("sample") + "</div>" : "") +
     '<div class="tiles">' + tile("stTotal", eur(s.total), "", T("stN", s.n)) + tile("stNet", eur(s.net), "", s.cr ? T("stCr", s.cr, eur(s.crs)) : "") + tile("stVat", eur(s.vat), "", T("stVatB")) + tile("vOpenT", eur(s.open), s.open ? "c-warn" : "", s.late ? T("dkLateSum", eur(s.late)) : "") + "</div>" +
     '<div class="stack" style="margin-top:14px">' + docs("st") + btn("st-csv", I.down + T("vCsv")) + "</div>" + '<h2 class="h2">' + T("stPay") + '</h2><div class="box"><dl class="kv">' + ["bank", "cash", "card"].map(function (k) { return "<dt>" + T("pay_" + k) + "</dt><dd>" + eur(s.pay[k]) + "</dd>"; }).join("") + (s.vd ? "<dt>" + T("stVd") + "</dt><dd>" + s.vd + "</dd>" : "") + "<dt>" + T("tDone") + "</dt><dd>" + s.jobs.length + "</dd><dt>" + T("stNob") + "</dt><dd>" + s.nob + "</dd></dl></div>" +
+    '<h2 class="h2">' + T("stDep") + '</h2><div class="box"><dl class="kv">' + ["det", "sr"].concat(s.dp.no ? ["no"] : []).map(function (k) { return "<dt>" + T("dep_" + k) + "</dt><dd>" + eur(s.dp[k]) + "</dd>"; }).join("") + "</dl></div>" +
     (s.sv.length ? '<h2 class="h2">' + T("stSv") + '</h2><div class="panel">' + s.sv.slice(0, 8).map(function (x) { return '<div class="hb"><div><span>' + esc(x[0]) + '</span><span class="muted">' + eur(x[1]) + '</span></div><div class="bar"><i style="background:var(--acc);width:' + Math.max(0, x[1] / Math.max(1, s.sv[0][1]) * 100) + '%"></i></div></div>'; }).join("") + "</div>" : "") +
     '<h2 class="h2">' + T("stW") + '</h2><div class="tbl"><table><thead><tr>' + ["thW", "thN", "tsWork", "tsOt"].map(function (k) { return "<th>" + T(k) + "</th>"; }).join("") + "</tr></thead><tbody>" + s.w.map(function (w) { return "<tr><td>" + esc(A.un(w.u)) + "</td><td>" + w.n + "</td><td>" + hhmm(w.work) + "</td><td>" + hhmm(w.ot) + "</td></tr>"; }).join("") + "</tbody></table></div>" +
     '<h2 class="h2">' + T("stList") + "</h2>" + (s.l.length ? '<div class="rows">' + s.l.slice().reverse().slice(0, 60).map(INV.row).join("") + "</div>" : '<div class="empty">' + T("vNone") + "</div>") + '<p class="muted" style="font-size:13px;margin-top:14px">' + T("stDl", dl()) + "</p>";
@@ -379,6 +389,7 @@ function stDoc() {
   return { lang: L, demo: s.demo, file: "Izraksts_" + (P.k === "m" ? s.R.a.slice(0, 7) : P.k === "q" ? P.y + "_" + (P.i + 1) + "_cet" : P.y), title: t("psT"), no: pName(L), meta: [[t("coName"), co.name], [t("wReg"), co.reg], [t("stFrom"), dmy(s.R.a) + " – " + dmy(s.R.b)], [t("stMade"), stamp(Date.now())]],
     body: [{ h: t("stSum") }, { t: { head: [t("stWhat"), t("wNet") + ", EUR", "PVN, EUR", t("wTotal2") + ", EUR"], w: [3, 1.4, 1.4, 1.4], a: "lrrr", rows: [[t("stInv") + " (" + s.n + ")", f(s.net - (s.crs ? crSum(s, "net") : 0)), f(s.vat - crSum(s, "vat")), f(s.total - s.crs)], [t("stCrs") + " (" + s.cr + ")", f(crSum(s, "net")), f(crSum(s, "vat")), f(s.crs)]], sum: [t("wTotal2"), f(s.net), f(s.vat), f(s.total)] } },
       { kv: [[t("vOpenT"), f(s.open) + " EUR"], [t("vLateT"), f(s.late) + " EUR"], [t("pay_bank"), f(s.pay.bank) + " EUR"], [t("pay_cash"), f(s.pay.cash) + " EUR"], [t("pay_card"), f(s.pay.card) + " EUR"], [t("stVd"), s.vd ? String(s.vd) : ""], [t("tDone"), String(s.jobs.length)]] },
+      { h: t("stDep") }, { kv: [[t("dep_det"), f(s.dp.det) + " EUR"], [t("dep_sr"), f(s.dp.sr) + " EUR"], [t("dep_no"), s.dp.no ? f(s.dp.no) + " EUR" : ""]] },
       { h: t("stList") }, s.l.length ? { t: { z: 8, head: [t("vNo"), t("vDate"), t("clientL"), t("regNo"), t("wNet"), "PVN", t("wTotal2"), t("dkState")], w: [2, 1.35, 2.7, 1.55, 1.25, 1.1, 1.25, 1.6], a: "llllrrrl", rows: s.l.map(function (v) { var c = INV.calc(v), z = v.st === "void"; return [v.no, dmy(v.date), v.cl.name, v.cl.reg || "", z ? "–" : f(c.net), z ? "–" : f(c.vat), z ? "–" : f(c.total), t(z ? "vVoid" : INV.isCr(v) ? "wCr" : v.paid ? "vPaid" : INV.late1(v) ? "vLate" : "vOpen")]; }) } } : { p: t("vNone") },
       { h: t("stW") }, { t: { head: [t("thW"), t("thN"), t("tsWork"), t("tsOt"), t("tsNight"), t("tsRest"), t("tsHol")], w: [2.4, 1, 1.2, 1.2, 1.2, 1.2, 1.2], a: "lrrrrrr", rows: s.w.map(function (w) { return [A.un(w.u), w.n].concat(["work", "ot", "night", "rest", "hol"].map(function (k) { return hhmm(w[k]); })); }) } }, { p: t("stNote"), s: 1 }] };
 }
@@ -453,5 +464,5 @@ var act = {
 };
 document.addEventListener("input", function (e) { var t = e.target, i = t.id; if (i === "cl-q") { cq = t.value.trim(); $("#cl-list").innerHTML = clRows(); } if (i === "d-name" || i === "d-phone") sug(); if (i === "f-pl") known(); if (t.closest && t.closest("#d-it")) { readIt(); var s = $(".dl-sum b"); if (s) s.textContent = eur(itSum(A.F().it.filter(function (x) { return x.p > 0; }))); } });
 document.addEventListener("change", function (e) { var t = e.target; if (t.id === "d-add" && t.value) { dealAdd(t.value === "*" ? "" : t.value); t.value = ""; } if (t.id === "bk-in" && t.files[0]) { restoreAsk(t.files[0]); t.value = ""; } });
-return { ensure: ensure, client: client, clients: clients, asBuyer: asBuyer, upsert: upsert, prName: prName, dealF: dealF, deal: deal, dealErr: dealErr, dealSave: dealSave, dealBox: dealBox, shCard: shCard, pvCard: pvCard, tick: tick, bad: function () { return checks().filter(function (x) { return !x[1]; }).length; }, backup: backup, month: month, holiday: holiday, views: { clients: vClients, prices: vPrices, hours: vHours, stmt: vStmt, law: vLaw }, act: act };
+return { ensure: ensure, client: client, clients: clients, asBuyer: asBuyer, upsert: upsert, prName: prName, dealF: dealF, dealSel: dealSel, deal: deal, dealErr: dealErr, dealSave: dealSave, dealBox: dealBox, shCard: shCard, pvCard: pvCard, tick: tick, bad: function () { return checks().filter(function (x) { return !x[1]; }).length; }, backup: backup, month: month, holiday: holiday, views: { clients: vClients, prices: vPrices, hours: vHours, stmt: vStmt, law: vLaw }, act: act };
 };

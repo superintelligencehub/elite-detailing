@@ -38,6 +38,20 @@ whL|Pusdienas no|Обед с|Lunch from
 whM|Pusdienas līdz|Обед до|Lunch until
 whHint|Ārpus šīm stundām un svētku dienās taimeris stāv, un termiņš pāriet uz nākamo darba dienu. Nodotajiem auto nekas nemainās.|Вне этих часов и в праздники таймер стоит, а срок переходит на следующий рабочий день. У сданных машин ничего не меняется.|Outside these hours and on public holidays the timer stops and the deadline moves to the next working day. Finished cars are not affected.
 e_wh|Pārbaudiet dienas un laiku: pusdienām jābūt darba laikā.|Проверьте дни и время: обед должен быть внутри рабочего дня.|Check the days and times: lunch must be within working hours.
+depT|Nodaļa|Отдел|Department
+dep_det|Detailing|Detailing|Detailing
+dep_sr|Smart Repair|Smart Repair|Smart Repair
+dep_no|Bez auto kartes|Без карточки машины|Without a car card
+allDep|Visas nodaļas|Все отделы|All departments
+allW|Rādīt visus meistarus|Показать всех мастеров|Show all workers
+stDep|Pa nodaļām, bez PVN|По отделам, без PVN|By department, excl. VAT
+paint|Lokāla krāsošana|Локальная покраска|Local painting
+wheel|Disku slīpēšana un krāsošana|Шлифовка и покраска дисков|Wheel sanding and painting
+plast|Plastmasas apdares labošana|Ремонт пластика|Plastic trim repair
+leath|Ādas apdares labošana|Ремонт кожи|Leather trim repair
+light|Lukturu pulēšana|Полировка фар|Headlight polishing
+glass|Stiklu pulēšana|Полировка стёкол|Glass polishing
+g_s|Smart Repair|Smart Repair|Smart Repair
 clients|Klienti|Клиенты|Clients
 prices|Cenas|Цены|Prices
 hours|Darba laiks|Рабочее время|Working hours
@@ -129,7 +143,7 @@ cls1s|Džips|Джип|SUV
 cls2s|Buss|Бус|Van
 g_w|Mazgāšana|Мойка|Washing
 g_i|Salons|Салон|Interior
-g_b|Pulēšana, remonts, krāsošana|Полировка, ремонт, покраска|Polishing, repair, painting
+g_b|Detailings un pulēšana|Детейлинг и полировка|Detailing and polishing
 g_c|Pārklājumi un apstrāde|Покрытия и обработка|Coatings and treatment
 g_f|Aizsargplēve|Защитная плёнка|Protective film
 g_t|Lidostas transfērs|Трансфер в аэропорт|Airport transfer

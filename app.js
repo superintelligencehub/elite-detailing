@@ -3,8 +3,9 @@
 /* Тестовая версия: все данные лежат только на этом телефоне (localStorage + IndexedDB). */
 var MIN = 6e4, H = 36e5, DAY = 864e5, TOL = 10, KEY = "elite.v1";
 /* Люди: руководитель меняет имена и PIN в настройках; в работах хранится id, поэтому новое имя видно везде */
-var USERS0 = [{ id: "u3", n: "Linards", p: "3333" }, { id: "u4", n: "Vlads", p: "4444" }, { id: "u1", n: "Ritvars", p: "1111" }, { id: "u7", n: "Marks", p: "7777" }, { id: "u6", n: "Dāvis", p: "6666" }, { id: "u5", n: "Karīna", p: "5555" }, { id: "u2", n: "Maksims", p: "2222" }, { id: "u0", n: "Jānis", p: "0000", boss: 1 }];
-var SERVICES = ["wash", "polish", "interior", "ceramic", "film", "care", "repair", "engine"];
+var USERS0 = [{ id: "u3", n: "Linards", p: "3333" }, { id: "u4", n: "Vlads", p: "4444" }, { id: "u1", n: "Ritvars", p: "1111" }, { id: "u7", n: "Marks", p: "7777" }, { id: "u6", n: "Dāvis", p: "6666" }, { id: "u5", n: "Karīna", p: "5555" }, { id: "u2", n: "Maksims", p: "2222", dep: "sr" }, { id: "u0", n: "Jānis", p: "0000", boss: 1 }];
+/* два отдела: у каждого свои работы, мастера и услуги в прайсе */
+var WORKS = { det: ["wash", "polish", "interior", "ceramic", "film", "care", "engine"], sr: ["paint", "wheel", "plast", "leath", "light", "glass", "repair"] }, SERVICES = WORKS.det.concat(WORKS.sr);
 var PRESETS = [{ id: "pre", h: 12, s: ["wash", "polish", "interior", "engine"] }, { id: "pol", h: 8, s: ["wash", "polish"] }, { id: "int", h: 6, s: ["interior"] }, { id: "cer", h: 10, s: ["wash", "ceramic"] }];
 var R_EXT = ["dirt", "scratch", "client", "hidden", "mats", "other"];
 var R_PAUSE = ["lunch", "shift", "part", "urgent", "other"];
@@ -191,7 +192,11 @@ function un(id) { var u = user(id); return u ? u.n : "–"; }
 function names(a) { return a.map(un).join(", "); }
 function sv(a) { return a.map(function (k) { return T(k); }).join(", "); }
 function staff() { return S.D.users.filter(function (u) { return !u.off; }); }
-function masters() { return staff().filter(function (u) { return !u.boss; }).map(function (u) { return u.id; }); }
+function udep(id) { var u = user(id); return u && u.dep === "sr" ? "sr" : "det"; }
+function jdep(j) { return j.dep || (j.sv.some(function (x) { return WORKS.sr.indexOf(x) >= 0; }) ? "sr" : "det"); }
+/* мастера: сначала Detailing, потом Smart Repair */
+function masters(d) { var l = staff().filter(function (u) { return !u.boss; }).map(function (u) { return u.id; }), f = function (x) { return l.filter(function (id) { return udep(id) === x; }); }; return d ? f(d) : f("det").concat(f("sr")); }
+function deps(k) { return [{ v: "det", t: T("dep_det") }, { v: "sr", t: T("dep_sr") }].concat(k || []); }
 function bossId() { return S.D.users.filter(function (u) { return u.boss; })[0].id; }
 function people(a) { return a.map(function (id) { return { v: id, t: un(id) }; }); }
 
@@ -206,6 +211,11 @@ function mk(o) {
   return j;
 }
 function workday(t, k) { var d = new Date(sod(t)); while (k > 0) { d.setDate(d.getDate() - 1); if (d.getDay() % 6) k--; } return d.getTime(); }
+/* раньше приложение не знало отделов: Максим — Smart Repair, его пример меняем на ремонтный */
+function depInit(d) {
+  if (d.dep2) return; d.dep2 = 1; d.users.forEach(function (u) { if (!u.boss && !u.dep) u.dep = u.id === "u2" && u.n === "Maksims" ? "sr" : "det"; });
+  d.jobs.forEach(function (j) { if (j.demo && j.plate === "HT-208" && j.st === "active" && j.sv.indexOf("engine") >= 0) { j.sv = ["paint", "wheel"]; j.steps = steps(j.sv); } if (j.demo && j.plate === "JS-7710" && j.st === "active" && j.sv[0] === "repair") { j.sv = ["film"]; j.steps = steps(j.sv); } if (j.show) { j.show = 0; d.jobs = d.jobs.filter(function (x) { return x !== j; }); d.ex2 = 0; } });
+}
 /* вечером и в выходные примеры «работают вне графика», чтобы было что смотреть */
 function liveDemo(l, n) { if (offNow(n)) l.forEach(function (j) { if (j.demo && j.st === "active" && !openPause(j) && !xtra(j) && j.plate !== "JS-7710") j.xt = [{ from: n, to: 0, by: j.who[0] }]; }); }
 function seed() {
@@ -217,8 +227,8 @@ function seed() {
     ext: [{ id: uid(), min: 60, why: "dirt", note: "#seedNote", by: "u5", at: m(12), ph: ["art:#3F5F9E"], st: "wait" }] });
   var C = mk({ plate: "", vin: "JTMTEST0000001120", model: "Toyota RAV4", sv: PRESETS[0].s.slice(), who: ["u6"], plan: 720, startAt: backWork(m(25), 130), pauses: [{ from: m(25), to: 0, why: "part", by: "u6" }], in: ["art:#A8453F"], demo: 1 });
   C.steps[0].by = "u6"; C.steps[0].at = mid(C, .4);
-  var E = mk({ plate: "HT-208", model: "Škoda Octavia", sv: ["wash", "engine"], who: ["u2"], plan: 120, startAt: bw(134), in: ["art:#C9CED3"], demo: 1 });
-  var F1 = mk({ plate: "JS-7710", model: "VW Golf", sv: ["repair"], who: ["u3"], plan: 300, startAt: bw(95), in: ["art:1"], demo: 1 });
+  var E = mk({ plate: "HT-208", model: "Škoda Octavia", sv: ["paint", "wheel"], who: ["u2"], plan: 120, startAt: bw(134), in: ["art:#C9CED3"], demo: 1 });
+  var F1 = mk({ plate: "JS-7710", model: "VW Golf", sv: ["film"], who: ["u3"], plan: 300, startAt: bw(95), in: ["art:1"], demo: 1 });
   var G = mk({ plate: "MU-36", model: "Audi A4", sv: ["polish", "ceramic"], who: ["u7", "u4"], plan: 600, startAt: bw(175), in: ["art:1"], demo: 1 });
   var K = mk({ plate: "EV-2310", model: "Peugeot 308", sv: ["wash"], who: ["u4"], plan: 120, startAt: m(330), endAt: m(225), endBy: "u4", st: "done", in: ["art:1"], out: ["art:1"], demo: 1 });
   K.steps.forEach(function (s) { s.by = "u4"; s.at = K.endAt; });
@@ -226,10 +236,10 @@ function seed() {
   [["GG-1903", "Audi Q5", ["polish"], "u3", 480, [1, 17], 505, "#2F6B57", [30, "scratch"]],
    ["LP-77", "Kia Sportage", ["wash", "interior"], "u5", 360, [1, 14.5], 318, "#B88A3A"],
    ["NB-3301", "Ford Focus", ["wash"], "u4", 120, [2, 11], 118, "#54616D"],
-   ["JK-515", "Mazda CX-5", ["ceramic"], "u2", 480, [3, 17.5], 568, "#7E2F38", [60, "mats"]],
+   ["JK-515", "Mazda CX-5", ["ceramic"], "u3", 480, [3, 17.5], 568, "#7E2F38", [60, "mats"]],
    ["HS-4040", "VW Passat", ["polish"], "u1", 480, [4, 16], 441, "#39424B"],
    ["KR-118", "Hyundai Tucson", ["wash", "polish"], "u7", 480, [1, 16.5], 462, "1"], ["LN-2405", "Opel Astra", ["interior"], "u6", 360, [1, 15], 352, "1"], ["ME-90", "Volvo V60", ["ceramic"], "u1", 600, [1, 18], 585, "1"], ["HR-671", "Toyota Corolla", ["wash", "engine"], "u4", 120, [1, 12], 112, "1"],
-   ["KV-3322", "Škoda Kodiaq", ["polish"], "u6", 480, [2, 17], 471, "1"], ["GE-14", "BMW 320", ["interior"], "u5", 360, [2, 16], 341, "1"], ["LU-808", "Nissan Qashqai", ["repair"], "u3", 240, [2, 13], 236, "1"],
+   ["KV-3322", "Škoda Kodiaq", ["polish"], "u6", 480, [2, 17], 471, "1"], ["GE-14", "BMW 320", ["interior"], "u5", 360, [2, 16], 341, "1"], ["LU-808", "Nissan Qashqai", ["leath", "plast"], "u2", 240, [2, 13], 236, "1"],
    ["FS-5120", "Renault Megane", ["wash", "interior"], "u7", 420, [3, 16], 425, "1"], ["JZ-77", "Mercedes C 220", ["polish"], "u6", 540, [3, 18], 528, "1"],
    ["HB-942", "Honda CR-V", ["interior"], "u5", 360, [4, 15], 349, "1"], ["GO-365", "Kia Ceed", ["wash"], "u4", 120, [4, 11], 121, "1"], ["LM-2001", "Audi A3", ["polish"], "u3", 480, [4, 17], 474, "1"]].forEach(function (x) {
     var end = workday(n, x[5][0]) + x[5][1] * H, st = end - x[6] * MIN;
@@ -294,9 +304,9 @@ function watch() {
 function demoJob() {
   var n = Date.now(), m = function (x) { return n - x * MIN; }, D = S.D, w = boss() ? (user("u2") && !user("u2").off ? "u2" : masters()[0]) : S.me; if (!w) return;
   D.jobs = D.jobs.filter(function (j) { return !j.show || (D.inv || []).some(function (v) { return v.job === j.id; }); });
-  var j = mk({ plate: "PC-2026", vin: "WP1TEST0000002026", model: "Porsche Cayenne", sv: ["wash", "polish", "ceramic"], who: [w], plan: 480, startAt: backWork(n, 479), demo: 1, show: 1, cls: 1 });
+  var sr = udep(w) === "sr", j = mk({ plate: "PC-2026", vin: "WP1TEST0000002026", model: "Porsche Cayenne", sv: sr ? ["paint", "wheel", "light"] : ["wash", "polish", "ceramic"], who: [w], plan: 480, startAt: backWork(n, 479), demo: 1, show: 1, cls: 1 });
   j.steps.slice(0, 2).forEach(function (s, i) { s.by = w; s.at = j.startAt + (n - j.startAt) * [.2, .7][i]; }); liveDemo([j], n);
-  j.cl = OF.upsert({ type: "p", name: "Kristaps Paraugs", phone: "+371 20000005", demo: 1 }); j.it = [{ k: "pr:w2", t: "", q: 1, p: 3500 }, { k: "pr:b1", t: "", q: 1, p: 25000 }, { k: "pr:c6", t: "", q: 1, p: 60000 }];
+  j.cl = OF.upsert({ type: "p", name: "Kristaps Paraugs", phone: "+371 20000005", demo: 1 }); j.it = (sr ? [["b7", 10000, 1], ["b4", 4000, 4], ["b3", 6000, 1]] : [["w2", 3500, 1], ["b1", 25000, 1], ["c6", 60000, 1]]).map(function (x) { return { k: "pr:" + x[0], t: "", q: x[2], p: x[1] }; });
   D.jobs.push(j); D.ex2 = 1; save(); return j;
 }
 function showDemo() {
@@ -356,7 +366,7 @@ function reqBox(j) {
 function photos(a) { a = a.filter(function (r) { return PH[r]; }); return a.length ? '<div class="photos">' + a.map(phBtn).join("") + "</div>" : ""; }
 function card(j) {
   var p = openPause(j), x = extMin(j), o = !p && xtra(j);
-  return '<article class="card' + (pend(j) ? " k-req" : "") + '" data-tj="' + j.id + '"><button type="button" class="c-head' + (PH[j.in[0]] ? " wp" : "") + '" data-act="open" data-id="' + j.id + '">' + (PH[j.in[0]] ? '<span class="ph">' + pic(j.in[0]) + "</span>" : "") + '<span class="c-main"><b>' + esc(j.model || T("auto")) + '</b><span class="c-sub">' + esc(names(j.who)) + "</span></span>" + ident(j) + "</button>" + timer(j) + stages(j) +
+  return '<article class="card' + (pend(j) ? " k-req" : "") + '" data-tj="' + j.id + '"><button type="button" class="c-head' + (PH[j.in[0]] ? " wp" : "") + '" data-act="open" data-id="' + j.id + '">' + (PH[j.in[0]] ? '<span class="ph">' + pic(j.in[0]) + "</span>" : "") + '<span class="c-main"><b>' + esc(j.model || T("auto")) + '</b><span class="c-sub">' + esc(names(j.who)) + (jdep(j) === "sr" ? ', <span class="sr-t">Smart Repair</span>' : "") + "</span></span>" + ident(j) + "</button>" + timer(j) + stages(j) +
     (p || x || o ? '<div class="tags">' + (o ? '<span class="pill warn">' + T("otP", hm(o.from)) + "</span>" : "") + (p ? '<span class="pill">' + T("pauseP", T(p.why)) + "</span>" : "") + (x ? '<span class="pill">' + T("approvedP", dur(x * MIN)) + "</span>" : "") + "</div>" : "") +
     reqBox(j) + (can(j) ? actions(j) : '<p class="ro">' + T("ro") + "</p>") + "</article>";
 }
@@ -413,6 +423,7 @@ function vJobs() {
   h += '<div class="stats"><div class="stat"><b>' + a.length + "</b><span>" + (pz ? T("totalPause", pz) : T("total")) + '</span></div><div class="stat"><b class="' + (rq ? "c-warn" : "") + '">' + rq + '</b><span>' + T("askTime") + '</span></div><div class="stat"><b class="' + (over ? "c-bad" : "") + '">' + over + "</b><span>" + T("overdue") + "</span></div></div>";
   h += '<button type="button" class="btn pri xl" data-act="new">' + I.cam + T("accept") + "</button>";
   if (!boss()) h += seg("mine", [["1", T("mine")], ["0", T("all")]], S.mine ? "1" : "0");
+  if (boss()) { h += seg("j-dep", deps().reduce(function (l, x) { return l.concat([[x.v, x.t]]); }, [["", T("allDep")]]), S.dep || ""); if (S.dep) list = list.filter(function (j) { return jdep(j) === S.dep; }); }
   if (boss()) list = list.slice().sort(function (x, y) { return !!pend(y) - !!pend(x); });
   return h + (list.length ? '<div class="cards">' + list.map(card).join("") + "</div>" : '<div class="empty"><b>' + T("emptyJobs") + "</b>" + T("emptyJobsB") + "</div>");
 }
@@ -422,21 +433,21 @@ function vDone() {
 }
 function vTeam() {
   var a = active(), t = Date.now(), f = finished();
-  return '<h1 class="title">' + T("team") + '</h1><div class="cards">' + masters().map(function (w) {
+  return '<h1 class="title">' + T("team") + '</h1>' + ["det", "sr"].map(function (dp) { var ms = masters(dp); return ms.length ? '<h2 class="h2 dep-h">' + T("dep_" + dp) + '</h2><div class="cards">' + ms.map(function (w) {
     var m = a.filter(function (j) { return j.who.indexOf(w) >= 0; }), dn = f.filter(function (j) { return j.st === "done" && j.who.indexOf(w) >= 0 && j.endAt >= sod(t); }).length;
     var bad = m.some(function (j) { return kind(j, t) === "bad"; }), run = m.some(function (j) { return !openPause(j) && !idle(j, t); });
     return '<section class="person"><header><b>' + esc(un(w)) + '</b><span class="pill ' + (bad ? "bad" : run ? "ok" : "") + '">' + (bad ? T("hasOver") : run ? T("working") : m.length ? T(m.some(openPause) ? "paused" : "offP") : T("free")) + "</span></header>" +
       m.map(function (j) { return '<button type="button" class="pj" data-act="open" data-id="' + j.id + '" data-tj="' + j.id + '"><span class="c-main"><b>' + esc(name(j)) + '</b><span class="c-sub">' + esc(sv(j.sv)) + '</span></span><span><span class="lbl"></span><span class="big">0:00:00</span></span></button>'; }).join("") +
       "<footer>" + T("doneToday", dn) + "</footer></section>";
-  }).join("") + "</div>";
+  }).join("") + "</div>" : ""; }).join("");
 }
 function vRep() {
   var t = Date.now(), from = S.period === "1" ? sod(t) : S.period === "0" ? 0 : sod(t) - (+S.period - 1) * DAY;
-  var l = finished().filter(function (j) { return j.endAt >= from; }), d = l.filter(function (j) { return j.st === "done"; }), n = d.length;
+  var l = finished().filter(function (j) { return j.endAt >= from && (!S.dep || jdep(j) === S.dep); }), d = l.filter(function (j) { return j.st === "done"; }), n = d.length;
   var c = { early: 0, ok: 0, late: 0 }, by = {}, why = {}, xm = 0, xn = 0, den = 0;
   d.forEach(function (j) { var r = result(j); c[r.k]++; j.who.forEach(function (w) { var o = by[w] = by[w] || { n: 0, l: 0, x: 0, d: 0 }; o.n++; o.d += r.d; if (r.k === "late") o.l++; o.x += extMin(j); }); });
-  S.D.jobs.forEach(function (j) { if (j.st !== "cancel") j.ext.forEach(function (e) { if (e.at < from) return; if (e.st === "no") den++; if (e.st !== "ok") return; xn++; xm += e.min; var o = why[e.why] = why[e.why] || { n: 0, m: 0 }; o.n++; o.m += e.min; }); });
-  var h = '<h1 class="title">' + T("rep") + "</h1>" + seg("period", [["1", T("d1")], ["7", T("d7")], ["30", T("d30")], ["0", T("d0")]], S.period);
+  S.D.jobs.forEach(function (j) { if (j.st !== "cancel" && (!S.dep || jdep(j) === S.dep)) j.ext.forEach(function (e) { if (e.at < from) return; if (e.st === "no") den++; if (e.st !== "ok") return; xn++; xm += e.min; var o = why[e.why] = why[e.why] || { n: 0, m: 0 }; o.n++; o.m += e.min; }); });
+  var h = '<h1 class="title">' + T("rep") + "</h1>" + seg("period", [["1", T("d1")], ["7", T("d7")], ["30", T("d30")], ["0", T("d0")]], S.period) + seg("j-dep", deps().reduce(function (l, x) { return l.concat([[x.v, x.t]]); }, [["", T("allDep")]]), S.dep || "");
   if (l.some(function (j) { return j.demo; })) h += '<div class="hint" style="margin-bottom:12px">' + T("sample") + "</div>";
   var tile = function (a, b, c, e) { return '<div class="tile"><span>' + T(a) + '</span><b class="' + c + '">' + b + "</b><em>" + e + "</em></div>"; };
   h += '<div class="tiles">' + tile("tDone", n, "", T("tCanc", l.length - n)) + tile("tOk", n ? Math.round((c.early + c.ok) / n * 100) + "%" : "–", "c-ok", T("of", c.early + c.ok, n)) + tile("tLate", c.late, c.late ? "c-bad" : "", T("tLateB")) + tile("tExt", dur(xm * MIN), xm ? "c-warn" : "", T("tExtB", xn, den)) + "</div>";
@@ -532,14 +543,18 @@ var OWN = function () { return '<input class="inp" id="f-min" style="margin-top:
 function idFields(j) { return '<div class="row2"><div class="fld"><label class="lb1" for="f-pl">' + T("plate") + '</label><div class="pl-in">' + EU + '<input class="inp pl" id="f-pl" maxlength="12" autocomplete="off" placeholder="AB-1234" value="' + esc(j ? j.plate : "") + '"></div></div><div class="fld"><label class="lb1" for="f-mo">' + T("model") + '</label><input class="inp" id="f-mo" maxlength="40" autocomplete="off" placeholder="Volvo XC60" value="' + esc(j ? j.model : "") + '"></div></div><div class="fld"><label class="lb1" for="f-vin">VIN <small>' + T("vinHint") + '</small></label><div class="vin-in"><input class="inp" id="f-vin" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="WVWZZZ…" value="' + esc(j && j.vin || "") + '"><span id="vin-n" class="mono"></span></div></div>'; }
 function hint(k) { return '<div class="hint" style="margin-bottom:12px">' + T(k) + "</div>"; }
 function oNew() {
-  F = OF.dealF({ ph: [], sv: [], who: boss() ? [] : [S.me], plan: "480" });
-  show(T("newT"), fld(T("preset"), '<div class="pre">' + PRESETS.map(function (p) { return '<button type="button" class="chip" data-act="preset" data-v="' + p.id + '" aria-pressed="false">' + T("p_" + p.id) + "<small>" + p.h + " " + T("h") + "</small></button>"; }).join("") + "</div>") +
-    idFields() + fld(T("phIn"), picker(), T("min1")) + OF.deal() + fld(T("what"), chips("sv", SERVICES, [], true)) + fld(T("whoW"), chips("who", people(masters()), F.who, true)) +
-    fld(T("plan"), chips("plan", hrs(), F.plan) + OWN()) + fld(T("comment"), area(T("commentPh")), T("opt")) + foot("s-new", T("start")), { t: "f" });
+  var d = boss() ? "det" : udep(S.me);
+  F = OF.dealF({ ph: [], sv: [], dep: d, who: boss() ? [] : [S.me], plan: d === "sr" ? "" : "480", on: function (g) { if (g === "dep") depNew(); } });
+  show(T("newT"), fld(T("depT"), chips("dep", deps(), d)) + '<div id="n-pre">' + preHtml() + "</div>" +
+    idFields() + fld(T("phIn"), picker(), T("min1")) + OF.deal() + '<div id="n-sv">' + svHtml() + '</div><div class="fld"><span class="lb1">' + T("plan") + '</span><div id="n-hr">' + hrHtml() + "</div>" + OWN() + "</div>" + fld(T("comment"), area(T("commentPh")), T("opt")) + foot("s-new", T("start")), { t: "f" });
 }
+function preHtml() { return F.dep === "sr" ? "" : fld(T("preset"), '<div class="pre">' + PRESETS.map(function (p) { return '<button type="button" class="chip" data-act="preset" data-v="' + p.id + '" aria-pressed="false">' + T("p_" + p.id) + "<small>" + p.h + " " + T("h") + "</small></button>"; }).join("") + "</div>"); }
+function svHtml() { return fld(T("what"), chips("sv", WORKS[F.dep], F.sv, true)) + fld(T("whoW"), chips("who", people(F.allw ? masters() : masters(F.dep).concat(F.who.filter(function (w) { return udep(w) !== F.dep; }))), F.who, true) + (F.allw ? "" : '<button type="button" class="lnk" style="margin-top:12px" data-act="allw">' + T("allW") + "</button>")); }
+function hrHtml() { return chips("plan", (F.dep === "sr" ? [1, 2, 3, 4, 6, 8] : HRS).map(function (h) { return { v: String(h * 60), t: h + " " + T("h") }; }), F.plan); }
+function depNew() { F.sv = []; F.it = []; F.plan = F.dep === "sr" ? "" : "480"; F.who = boss() ? [] : [S.me]; $("#n-pre").innerHTML = preHtml(); $("#n-sv").innerHTML = svHtml(); $("#n-hr").innerHTML = hrHtml(); $("#f-min").value = ""; OF.dealSel(); }
 function oEdit(j) {
-  F = { id: j.id, sv: j.sv.slice(), who: j.who.slice(), plan: String(j.plan) };
-  show(T("editT"), idFields(j) + fld(T("what"), chips("sv", SERVICES, j.sv, true)) + fld(T("whoW"), chips("who", people(masters()), j.who, true)) +
+  F = { id: j.id, dep: jdep(j), sv: j.sv.slice(), who: j.who.slice(), plan: String(j.plan) };
+  show(T("editT"), idFields(j) + '<div id="n-sv">' + svHtml() + "</div>" +
     (boss() ? fld(T("plan"), chips("plan", hrs(), F.plan) + OWN()) : hint("planBoss")) + foot("s-edit", T("save")), { t: "f" });
 }
 function oPause(j) { F = { id: j.id, why: "" }; show(T("pauseT"), sub(j) + fld(T("reason"), chips("why", R_PAUSE, "")) + hint("pauseB") + foot("s-pause", T("pauseBtn")), { t: "f" }); }
@@ -564,12 +579,12 @@ function oNotes() {
 }
 function oStaff() {
   F = null;
-  show(T("stT"), '<div class="rows">' + staff().map(function (u) { return '<button type="button" class="row" data-act="st-edit" data-v="' + u.id + '"><span class="c-main"><b>' + esc(u.n) + '</b><span class="c-sub">' + T(u.boss ? "boss" : "worker") + ", PIN " + u.p + '</span></span><span class="c-acc" style="font-weight:700">' + T("edit") + "</span></button>"; }).join("") + '</div><button type="button" class="btn pri xl" style="margin-top:14px" data-act="st-edit" data-v="">' + I.plus + T("stAdd") + "</button>", { t: "s" });
+  show(T("stT"), '<div class="rows">' + staff().map(function (u) { return '<button type="button" class="row" data-act="st-edit" data-v="' + u.id + '"><span class="c-main"><b>' + esc(u.n) + '</b><span class="c-sub">' + (u.boss ? T("boss") : T("dep_" + udep(u.id))) + ", PIN " + u.p + '</span></span><span class="c-acc" style="font-weight:700">' + T("edit") + "</span></button>"; }).join("") + '</div><button type="button" class="btn pri xl" style="margin-top:14px" data-act="st-edit" data-v="">' + I.plus + T("stAdd") + "</button>", { t: "s" });
 }
 function oStaffEdit(id) {
-  var u = id ? user(id) : null; F = { uid: id };
+  var u = id ? user(id) : null; F = { uid: id, dep: u && u.dep === "sr" ? "sr" : "det" };
   show(T(u ? "stEdit" : "stNew"), '<div class="fld"><label class="lb1" for="f-nm">' + T("stName") + '</label><input class="inp" id="f-nm" maxlength="24" autocomplete="off" value="' + esc(u ? u.n : "") + '"></div><div class="fld"><label class="lb1" for="f-pin">' + T("stPin") + '</label><input class="inp" id="f-pin" inputmode="numeric" maxlength="4" autocomplete="off" value="' + esc(u ? u.p : "") + '"></div>' +
-    foot("s-staff", T("save")) + (u && !u.boss ? '<button type="button" class="btn bad wide" style="margin-top:14px" data-act="st-del">' + T("stDel") + "</button>" : ""), { t: "f" });
+    (u && u.boss ? "" : fld(T("depT"), chips("dep", deps(), F.dep))) + foot("s-staff", T("save")) + (u && !u.boss ? '<button type="button" class="btn bad wide" style="margin-top:14px" data-act="st-del">' + T("stDel") + "</button>" : ""), { t: "f" });
 }
 function timeline(j) {
   var a = [{ at: j.startAt, k: "ok", t: T("hStart"), b: T("hNorm", un(j.by), dur(j.plan * MIN)), n: j.note }];
@@ -628,6 +643,7 @@ var DO = {
     document.querySelectorAll('#sheet [data-g="sv"]').forEach(function (c) { c.setAttribute("aria-pressed", F.sv.indexOf(c.dataset.v) >= 0); });
     document.querySelectorAll('#sheet [data-g="plan"]').forEach(function (c) { c.setAttribute("aria-pressed", c.dataset.v === F.plan); });
   },
+  allw: function () { F.allw = 1; $("#n-sv").innerHTML = svHtml(); }, "j-dep": function (d) { S.dep = d.v; render(); },
   "ph-rm": function (d) { dropPhoto(F.ph.splice(+d.i, 1)[0]); $("#pp").outerHTML = picker(); },
   zoom: function (d) { var l = $("#lb"); l.innerHTML = pic(d.ref); l.classList.add("on"); if (!hist) { hist = true; history.pushState({ s: 1 }, ""); } },
   "lb-close": function () { $("#lb").classList.remove("on"); if (!sheet && hist) { hist = false; skipPop = true; history.back(); } },
@@ -640,7 +656,7 @@ var DO = {
     if (!F.sv.length) return err(T("e_sv"));
     if (!F.who.length) return err(T("e_who"));
     if (!m) return err(T("e_min")); var de = OF.dealErr(); if (de) return err(de);
-    var j = mk({ plate: pl, vin: vn, model: mo, sv: SERVICES.filter(function (s) { return F.sv.indexOf(s) >= 0; }), who: F.who.slice(), plan: m, in: F.ph, note: val("#f-note"), by: S.me });
+    var j = mk({ dep: F.dep, plate: pl, vin: vn, model: mo, sv: SERVICES.filter(function (s) { return F.sv.indexOf(s) >= 0; }), who: F.who.slice(), plan: m, in: F.ph, note: val("#f-note"), by: S.me });
     F.ph = []; OF.dealSave(j); S.D.jobs.push(j); notify(others(j), "n_new", { whos: j.who, plan: m }, j.id); S.tab = "jobs"; fin(idle(j, Date.now()) ? T("k_off", when(nextWork(whNow(), Date.now()))) : T("k_run", when(due(j, Date.now()))));
   },
   "s-edit": function () {
@@ -687,7 +703,7 @@ var DO = {
     var n = val("#f-nm"), p = val("#f-pin"); if (!boss()) return;
     if (!n) return err(T("e_name")); if (!/^\d{4}$/.test(p)) return err(T("e_pin"));
     if (staff().some(function (u) { return u.id !== F.uid && u.n.toLowerCase() === n.toLowerCase(); })) return err(T("e_same"));
-    var u = F.uid && user(F.uid); if (u) { u.n = n; u.p = p; } else S.D.users.splice(S.D.users.length - 1, 0, { id: "u" + uid(), n: n, p: p });
+    var u = F.uid && user(F.uid); if (u) { u.n = n; u.p = p; if (!u.boss) u.dep = F.dep; } else S.D.users.splice(S.D.users.length - 1, 0, { id: "u" + uid(), n: n, p: p, dep: F.dep });
     save(); render(); oStaff(); toast(T("k_edit"));
   },
   "st-del": function () { var u = boss() && user(F.uid); if (!u || u.boss) return; if (active().some(function (j) { return j.who.indexOf(u.id) >= 0; })) return err(T("e_busy")); u.off = 1; save(); render(); oStaff(); toast(T("k_edit")); },
@@ -715,9 +731,9 @@ var INV = window.EliteInvoice({ S: S, T: T, esc: esc, val: val, I: I, fld: fld, 
   render: function () { render(); }, lang: function () { return lang; }, sheet: function () { return sheet; }, tr: tr, F: function (x) { if (x !== undefined) F = x; return F; },
   client: function (id) { return OF.client(id); }, clients: function () { return OF.clients(); }, asBuyer: function (c) { return OF.asBuyer(c); }, upsert: function (o) { return OF.upsert(o); } });
 function tr(l, k) { return k.indexOf("pr:") === 0 ? OF.prName(k.slice(3), l) : LANG[l][k] || k; }
-var OF = window.EliteOffice({ S: S, T: T, esc: esc, val: val, I: I, INV: INV, fld: fld, chips: chips, foot: foot, show: show, close: close, save: save, toast: toast, err: err, uid: uid, name: name, job: job, boss: boss, bossId: bossId, langs: LANGS, services: SERVICES, user: user, un: un, names: names, sv: sv, masters: masters, can: can, active: active, openPause: openPause, idle: idle, WH0: WH0, liveDemo: liveDemo, ident: ident, hm: hm, PH: PH, savePhoto: putPhoto, dropPhoto: dropPhoto, det: function (id) { oDet(id); },
+var OF = window.EliteOffice({ S: S, T: T, esc: esc, val: val, I: I, INV: INV, fld: fld, chips: chips, foot: foot, show: show, close: close, save: save, toast: toast, err: err, uid: uid, name: name, job: job, boss: boss, bossId: bossId, langs: LANGS, services: SERVICES, user: user, un: un, names: names, sv: sv, masters: masters, can: can, active: active, openPause: openPause, idle: idle, WH0: WH0, liveDemo: liveDemo, depInit: depInit, jdep: jdep, udep: udep, ident: ident, hm: hm, PH: PH, savePhoto: putPhoto, dropPhoto: dropPhoto, det: function (id) { oDet(id); },
   render: function () { render(); }, lang: function () { return lang; }, tr: tr, F: function (x) { if (x !== undefined) F = x; return F; } });
-var DK = window.EliteDesk({ OF: OF, S: S, T: T, esc: esc, I: I, INV: INV, boss: boss, un: un, names: names, sv: sv, name: name, masters: masters, active: active, finished: finished, kind: kind, pend: pend, openPause: openPause, idle: idle, xtra: xtra, segs: segs, today: function (t) { var w = whNow(); return w ? wins(w, t) : []; }, left: left, due: due, total: total, worked: worked, result: result, resText: resText, resPill: resPill, dur: dur, when: when, hm: hm, sod: sod, plate: plate, ident: ident, dial: dial, reqBox: reqBox, unread: unread, mineNotes: mineNotes, noteText: noteText, vMe: vMe, vRep: vRep, tick: tick, render: function () { render(); } });
+var DK = window.EliteDesk({ OF: OF, S: S, T: T, esc: esc, I: I, INV: INV, boss: boss, un: un, names: names, sv: sv, name: name, masters: masters, active: active, finished: finished, kind: kind, pend: pend, openPause: openPause, idle: idle, jdep: jdep, udep: udep, deps: deps, xtra: xtra, segs: segs, today: function (t) { var w = whNow(); return w ? wins(w, t) : []; }, left: left, due: due, total: total, worked: worked, result: result, resText: resText, resPill: resPill, dur: dur, when: when, hm: hm, sod: sod, plate: plate, ident: ident, dial: dial, reqBox: reqBox, unread: unread, mineNotes: mineNotes, noteText: noteText, vMe: vMe, vRep: vRep, tick: tick, render: function () { render(); } });
 Object.keys(INV.act).forEach(function (k) { DO[k] = INV.act[k]; }); Object.keys(OF.act).forEach(function (k) { DO[k] = OF.act[k]; }); Object.keys(DK.act).forEach(function (k) { DO[k] = DK.act[k]; });
 var NEED = { "xt-on": 1, "xt-off": 1, "fx-ext": 1, "fx-fin": 1, pause: 1, extend: 1, finish: 1, edit: 1, cancel: 1, resume: 1, step: 1, "approve": 2, deny: 2, reopen: 2 };
 document.addEventListener("click", function (ev) {
